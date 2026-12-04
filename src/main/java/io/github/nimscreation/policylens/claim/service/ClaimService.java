@@ -1,27 +1,59 @@
 package io.github.nimscreation.policylens.claim.service;
 
 import io.github.nimscreation.policylens.claim.dto.ClaimResponse;
+import io.github.nimscreation.policylens.claim.dto.CreateClaimRequest;
+import io.github.nimscreation.policylens.claim.entity.Claim;
 import io.github.nimscreation.policylens.claim.repository.ClaimRepository;
+import io.github.nimscreation.policylens.policy.repository.PolicyVersionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ClaimService {
 
     private final ClaimRepository claimRepository;
+    private final PolicyVersionRepository policyVersionRepository;
+
+    @Transactional
+    public ClaimResponse createClaim(CreateClaimRequest request) {
+        if (request == null || request.policyVersionId() == null) {
+            throw new IllegalArgumentException("Policy version ID is required");
+        }
+
+        Long policyVersionId = request.policyVersionId();
+
+        if (policyVersionId <= 0) {
+            throw new IllegalArgumentException("Policy version ID must be positive");
+        }
+
+        if (!policyVersionRepository.existsById(policyVersionId)) {
+            throw new IllegalArgumentException("Unknown policy version ID: " + policyVersionId);
+        }
+
+        String claimReference = "CL-" + UUID.randomUUID();
+        Claim claim = new Claim(claimReference, policyVersionId);
+        Claim savedClaim = claimRepository.save(claim);
+
+        return toResponse(savedClaim);
+    }
 
     @Transactional(readOnly = true)
     public Optional<ClaimResponse> findByReference(String claimReference) {
         return claimRepository.findByClaimReference(claimReference)
-                .map(claim -> new ClaimResponse(
-                        claim.getClaimReference(),
-                        claim.getPolicyVersionId(),
-                        claim.getReviewStatus(),
-                        claim.getCreatedAt()
-                ));
+                .map(this::toResponse);
+    }
+
+    private ClaimResponse toResponse(Claim claim) {
+        return new ClaimResponse(
+                claim.getClaimReference(),
+                claim.getPolicyVersionId(),
+                claim.getReviewStatus(),
+                claim.getCreatedAt()
+        );
     }
 }
