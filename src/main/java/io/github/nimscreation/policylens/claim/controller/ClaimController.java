@@ -5,11 +5,7 @@ import io.github.nimscreation.policylens.claim.dto.CreateClaimRequest;
 import io.github.nimscreation.policylens.claim.service.ClaimService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -29,5 +25,15 @@ public class ClaimController {
                 .onErrorMap(IllegalArgumentException.class, error ->
                         new ResponseStatusException(
                                 HttpStatus.BAD_REQUEST, error.getMessage(), error));
+    }
+
+
+    @GetMapping("/{claimReference}")
+    public Mono<ClaimResponse> getClaim(
+            @PathVariable("claimReference") String claimReference) {
+        return Mono.fromCallable(() -> claimService.findByReference(claimReference)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND, "Claim not found")))
+                .subscribeOn(Schedulers.boundedElastic());
     }
 }
