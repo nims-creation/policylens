@@ -50,6 +50,14 @@ public class LocalDocumentStorage {
         }
     }
 
+    public void delete(String storageKey) throws IOException {
+        if (storageKey == null || !storageKey.matches("doc-[a-zA-Z0-9_-]+\\.bin")) {
+            throw new IllegalArgumentException("Invalid document storage key");
+        }
+
+        Files.deleteIfExists(rootDirectory.resolve(storageKey));
+    }
+
     private long copyDocument(InputStream source, Path file) throws IOException {
         byte[] buffer = new byte[8192];
         long total = 0;
