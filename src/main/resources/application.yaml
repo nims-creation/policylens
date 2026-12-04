@@ -1,3 +1,12 @@
 spring:
   application:
     name: policylens
+
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5433/policylens
+    username: policylens
+    password: ${POLICYLENS_DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
