@@ -1,5 +1,7 @@
 package io.github.nimscreation.policylens.document.controller;
 
+import io.github.nimscreation.policylens.document.extraction.HospitalBillParser;
+import io.github.nimscreation.policylens.document.extraction.HospitalBillParser.BillFields;
 import io.github.nimscreation.policylens.document.extraction.PdfTextExtractor.PageText;
 import io.github.nimscreation.policylens.document.service.ClaimDocumentExtractionService;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +22,25 @@ import java.util.List;
 public class ClaimDocumentExtractionController {
 
     private final ClaimDocumentExtractionService extractionService;
+    private final HospitalBillParser billParser;
 
     @GetMapping("/{documentId}/text")
     public Mono<List<PageText>> getDocumentText(
             @PathVariable("claimReference") String claimReference,
             @PathVariable("documentId") Long documentId) {
 
+        return loadPages(claimReference, documentId);
+    }
+
+    @GetMapping("/{documentId}/bill-fields")
+    public Mono<BillFields> getBillFields(
+            @PathVariable("claimReference") String claimReference,
+            @PathVariable("documentId") Long documentId) {
+
+        return loadPages(claimReference, documentId).map(billParser::parse);
+    }
+
+    private Mono<List<PageText>> loadPages(String claimReference, Long documentId) {
         return Mono.fromCallable(() -> extractionService.extract(claimReference, documentId)
                         .orElseThrow(() -> new ResponseStatusException(
                                 HttpStatus.NOT_FOUND, "Document not found for this claim")))
