@@ -13,14 +13,17 @@ import java.util.regex.Pattern;
 public class HospitalBillParser {
 
     private static final Pattern BILL_NUMBER = Pattern.compile(
-            "\\bbill\\s+number\\s*:?\\s*([A-Z0-9]+(?:[-/][A-Z0-9]+)*)",
-            Pattern.CASE_INSENSITIVE
+            "(?im)^\\h*bill\\h+number\\h*:?\\h*"
+                    + "(?:bill\\h+date\\h*)?"
+                    + "(?:\\R\\h*)?"
+                    + "((?=[A-Z0-9/-]*[0-9])[A-Z0-9]+(?:[-/][A-Z0-9]+)*)"
+                    + "(?=\\h|\\R|$)"
     );
 
     private static final Pattern FINAL_TOTAL = Pattern.compile(
-            "\\bfinal\\s+bill\\s+total\\s*:?\\s*₹\\s*"
-                    + "([0-9]+(?:,[0-9]+)*(?:\\.[0-9]{2})?)(?![0-9.,])",
-            Pattern.CASE_INSENSITIVE
+            "(?im)^\\h*final\\h+bill\\h+total\\h*:?\\h*"
+                    + "(?:\\R\\h*)?₹\\h*"
+                    + "([0-9]+(?:,[0-9]+)*(?:\\.[0-9]{2})?)\\h*$"
     );
 
     public BillFields parse(List<PageText> pages) {
