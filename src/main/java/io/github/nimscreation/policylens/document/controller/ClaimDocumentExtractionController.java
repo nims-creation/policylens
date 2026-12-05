@@ -1,5 +1,7 @@
 package io.github.nimscreation.policylens.document.controller;
 
+import io.github.nimscreation.policylens.document.extraction.ClaimFormParser;
+import io.github.nimscreation.policylens.document.extraction.ClaimFormParser.ClaimFormFields;
 import io.github.nimscreation.policylens.document.extraction.HospitalBillParser;
 import io.github.nimscreation.policylens.document.extraction.HospitalBillParser.BillFields;
 import io.github.nimscreation.policylens.document.extraction.PdfTextExtractor.PageText;
@@ -23,6 +25,7 @@ public class ClaimDocumentExtractionController {
 
     private final ClaimDocumentExtractionService extractionService;
     private final HospitalBillParser billParser;
+    private final ClaimFormParser claimFormParser;
 
     @GetMapping("/{documentId}/text")
     public Mono<List<PageText>> getDocumentText(
@@ -38,6 +41,14 @@ public class ClaimDocumentExtractionController {
             @PathVariable("documentId") Long documentId) {
 
         return loadPages(claimReference, documentId).map(billParser::parse);
+    }
+
+    @GetMapping("/{documentId}/claim-form-fields")
+    public Mono<ClaimFormFields> getClaimFormFields(
+            @PathVariable("claimReference") String claimReference,
+            @PathVariable("documentId") Long documentId) {
+
+        return loadPages(claimReference, documentId).map(claimFormParser::parse);
     }
 
     private Mono<List<PageText>> loadPages(String claimReference, Long documentId) {
