@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
@@ -50,12 +51,20 @@ public class LocalDocumentStorage {
         }
     }
 
+    public InputStream open(String storageKey) throws IOException {
+        Path file = resolveStorageKey(storageKey);
+        return Files.newInputStream(file, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
+    }
+
     public void delete(String storageKey) throws IOException {
+        Files.deleteIfExists(resolveStorageKey(storageKey));
+    }
+
+    private Path resolveStorageKey(String storageKey) {
         if (storageKey == null || !storageKey.matches("doc-[a-zA-Z0-9_-]+\\.bin")) {
             throw new IllegalArgumentException("Invalid document storage key");
         }
-
-        Files.deleteIfExists(rootDirectory.resolve(storageKey));
+        return rootDirectory.resolve(storageKey);
     }
 
     private long copyDocument(InputStream source, Path file) throws IOException {
