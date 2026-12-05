@@ -10,3 +10,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+  webflux:
+    multipart:
+      max-disk-usage-per-part: 10MB
+      max-parts: 1
