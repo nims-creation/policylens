@@ -1,2 +1,17 @@
 name: Globals
-values: []
+values:
+  - key: policylensRoomRentPoint
+    value: ''
+    enabled: true
+  - key: policylensQueryVector
+    value: ''
+    enabled: true
+  - key: policyLensBatchInput
+    value: ''
+    enabled: true
+  - key: policyLensBatchChunks
+    value: ''
+    enabled: true
+  - key: policyLensBatchPoints
+    value: ''
+    enabled: true
