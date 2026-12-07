@@ -1,5 +1,6 @@
 package io.github.nimscreation.policylens.claim.controller;
 
+import io.github.nimscreation.policylens.claim.dto.FinalizeClaimReviewRequest;
 import io.github.nimscreation.policylens.claim.dto.RequestDocumentsRequest;
 import io.github.nimscreation.policylens.claim.service.ClaimReviewService;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,17 @@ public class ClaimReviewController {
 
         return Mono.<Void>fromRunnable(() ->
                         reviewService.requestDocuments(claimReference, request))
+                .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    @PostMapping("/final-decision")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public Mono<Void> finalizeReview(
+            @PathVariable("claimReference") String claimReference,
+            @RequestBody FinalizeClaimReviewRequest request) {
+
+        return Mono.<Void>fromRunnable(() ->
+                        reviewService.finalizeReview(claimReference, request))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 }

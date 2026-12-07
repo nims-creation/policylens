@@ -1,5 +1,6 @@
 package io.github.nimscreation.policylens.claim.repository;
 
+import io.github.nimscreation.policylens.claim.enums.ReviewStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -22,12 +23,13 @@ public class ClaimReviewRepository {
                 FOR UPDATE
                 """;
 
-        return jdbc.query(sql, (rs, row) ->
-                        new LockedClaim(rs.getLong("id"), rs.getString("review_status")),
+        return jdbc.query(sql, (rs, row) -> new LockedClaim(
+                        rs.getLong("id"),
+                        ReviewStatus.valueOf(rs.getString("review_status"))),
                 claimReference).stream().findFirst();
     }
 
-    public boolean latestIsSameDocumentRequest(long claimId, String reviewerId, String reason) {
+    public boolean latestMatches(long claimId, String decision, String reviewerId, String reason) {
         String sql = """
                 SELECT decision, reviewer_id, reason
                 FROM claim_review_decisions
@@ -37,24 +39,25 @@ public class ClaimReviewRepository {
                 """;
 
         return jdbc.query(sql, (rs, row) ->
-                        "REQUEST_DOCUMENTS".equals(rs.getString("decision"))
+                        decision.equals(rs.getString("decision"))
                                 && reviewerId.equals(rs.getString("reviewer_id"))
                                 && reason.equals(rs.getString("reason")),
                 claimId).stream().findFirst().orElse(false);
     }
 
-    public void markInReview(long claimId) {
-        jdbc.update("UPDATE claims SET review_status = 'IN_REVIEW' WHERE id = ?", claimId);
+    public void updateStatus(long claimId, ReviewStatus status) {
+        jdbc.update("UPDATE claims SET review_status = ? WHERE id = ?", status.name(), claimId);
     }
 
-    public void recordDocumentRequest(long claimId, String reviewerId, String reason) {
+    public void recordDecision(long claimId, String decision, String reviewerId, String reason) {
         String sql = """
                 INSERT INTO claim_review_decisions (claim_id, decision, reviewer_id, reason)
-                VALUES (?, 'REQUEST_DOCUMENTS', ?, ?)
+                VALUES (?, ?, ?, ?)
                 """;
 
-        jdbc.update(sql, claimId, reviewerId, reason);
+        jdbc.update(sql, claimId, decision, reviewerId, reason);
     }
 
-    public record LockedClaim(long id, String status) {}
+    public record LockedClaim(long id, ReviewStatus status) {
+    }
 }
