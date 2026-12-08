@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-
+import DocumentText from './DocumentText.jsx'
 
 export default function ClaimDocuments({ claimReference }) {
   const [documents, setDocuments] = useState([])
@@ -71,6 +71,7 @@ export default function ClaimDocuments({ claimReference }) {
               >
                 Open PDF
               </a>
+              <DocumentText textUrl={`${documentsUrl}/${encodeURIComponent(document.documentId)}/text`} />
             </li>
           ))}
         </ul>
