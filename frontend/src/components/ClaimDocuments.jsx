@@ -50,7 +50,7 @@ export default function ClaimDocuments({ claimReference }) {
   }, [documentsUrl])
 
   return (
-    <section aria-label="Claim documents">
+    <section className="panel" aria-label="Claim documents">
       <h2>Documents</h2>
       {!loading && !error && (
         <DocumentUpload documentsUrl={documentsUrl}

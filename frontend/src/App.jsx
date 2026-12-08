@@ -69,8 +69,9 @@ export default function App() {
 
   return (
     <main>
-      <h1>PolicyLens</h1>
-      <section aria-label="Claim intake">
+      <header className="masthead"><span className="brand">PolicyLens</span></header>
+      <h1>Claim workspace</h1>
+      <section className="panel intake" aria-label="Claim intake">
         <div className="switcher">
           <button disabled={loading} aria-pressed={mode === 'open'} onClick={() => setMode('open')}>Open claim</button>
           <button disabled={loading} aria-pressed={mode === 'create'} onClick={() => setMode('create')}>New claim</button>
@@ -96,21 +97,21 @@ export default function App() {
       {error && <p role="alert">{error}</p>}
 
       {claim && (
-        <section>
+        <div className="workspace">
+          <section className="panel overview">
           <h2>Claim details</h2>
-          <dl>
-            <dt>Claim reference</dt>
-            <dd>{claim.claimReference}</dd>
-            <dt>Review status</dt>
-            <dd>{claim.reviewStatus}</dd>
-            <dt>Policy version ID</dt>
-            <dd>{claim.policyVersionId}</dd>
+          <dl className="metadata">
+            <div><dt>Claim reference</dt><dd>{claim.claimReference}</dd></div>
+            <div><dt>Review status</dt><dd>{claim.reviewStatus}</dd></div>
+            <div><dt>Policy version ID</dt><dd>{claim.policyVersionId}</dd></div>
           </dl>
+          </section>
 
           <ClaimDocuments key={claim.claimReference} claimReference={claim.claimReference} />
           <PolicyQuestion key={claim.claimReference} claimReference={claim.claimReference} />
           <ReviewDecision key={claim.claimReference} claim={claim} busy={loading}
             setBusy={setLoading} onRefresh={refreshReview} />
+          <section className="panel">
           <h2>Review history</h2>
           {loading && <p role="status">Loading review history…</p>}
           {historyError && <p role="alert">{historyError}</p>}
@@ -121,11 +122,13 @@ export default function App() {
             {history.map((entry) => (
               <li key={entry.id}>
                 <strong>{entry.decision}</strong> — {entry.reviewerId}
+                {entry.decidedAt && <time dateTime={entry.decidedAt}>{new Date(entry.decidedAt).toLocaleString()}</time>}
                 <p>{entry.reason}</p>
               </li>
             ))}
           </ul>
-        </section>
+          </section>
+        </div>
       )}
     </main>
   )
