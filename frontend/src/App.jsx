@@ -1,19 +1,11 @@
 import { useState } from 'react'
 import ClaimDocuments from './components/ClaimDocuments.jsx'
 
-async function getJson(path) {
-  const response = await fetch(path, {
-    headers: { Accept: 'application/json' },
-  })
-
-  if (!response.ok) {
-    throw new Error(`Request failed (HTTP ${response.status}).`)
-  }
-
-  return response.json()
-}
+import { request, postJson } from './api.js'
 
 export default function App() {
+  const [mode, setMode] = useState('open')
+  const [policyId, setPolicyId] = useState('')
   const [reference, setReference] = useState('')
   const [claim, setClaim] = useState(null)
   const [history, setHistory] = useState([])
@@ -24,7 +16,7 @@ export default function App() {
   async function openClaim(event) {
     event.preventDefault()
     const value = reference.trim()
-    if (!value || loading) return
+    if (loading || (mode === 'open' && !value)) return
 
     setLoading(true)
     setClaim(null)
@@ -35,11 +27,15 @@ export default function App() {
     const path = `/api/claims/${encodeURIComponent(value)}`
 
     try {
-      const result = await getJson(path)
+      const result = mode === 'create'
+        ? await postJson('/api/claims', { policyVersionId: Number(policyId) })
+        : await request(path)
+      setReference(result.claimReference)
+      setMode('open')
       setClaim(result)
 
       try {
-        const entries = await getJson(`${path}/review/history`)
+        const entries = await request(`/api/claims/${encodeURIComponent(result.claimReference)}/review/history`)
         if (!Array.isArray(entries)) {
           throw new Error('Expected a list of review entries.')
         }
@@ -48,7 +44,7 @@ export default function App() {
         setHistoryError(`Review history could not be loaded. ${err.message}`)
       }
     } catch (err) {
-      setError(`Claim could not be loaded. ${err.message}`)
+      setError(`Claim request failed. ${err.message}`)
     } finally {
       setLoading(false)
     }
@@ -57,20 +53,28 @@ export default function App() {
   return (
     <main>
       <h1>PolicyLens</h1>
-      <form onSubmit={openClaim}>
-        <label htmlFor="claim-reference">Claim reference </label>
-        <input
-          id="claim-reference"
-          value={reference}
-          onChange={(event) => setReference(event.target.value)}
-          placeholder="CL-..."
-          disabled={loading}
-          required
-        />
-        <button type="submit" disabled={loading || !reference.trim()}>
-          {loading ? 'Loading…' : 'Open claim'}
-        </button>
-      </form>
+      <section aria-label="Claim intake">
+        <div className="switcher">
+          <button disabled={loading} aria-pressed={mode === 'open'} onClick={() => setMode('open')}>Open claim</button>
+          <button disabled={loading} aria-pressed={mode === 'create'} onClick={() => setMode('create')}>New claim</button>
+        </div>
+        <form onSubmit={openClaim}>
+          {mode === 'open' ? (
+            <label>Claim reference
+              <input value={reference} onChange={event => setReference(event.target.value)}
+                placeholder="CL-…" disabled={loading} required />
+            </label>
+          ) : (
+            <label>Policy version ID
+              <input type="number" min="1" max={Number.MAX_SAFE_INTEGER} step="1" value={policyId}
+                onChange={event => setPolicyId(event.target.value)} disabled={loading} required />
+            </label>
+          )}
+          <button disabled={loading} type="submit">
+            {loading ? 'Loading…' : mode === 'create' ? 'Create claim' : 'Find claim'}
+          </button>
+        </form>
+      </section>
 
       {error && <p role="alert">{error}</p>}
 
