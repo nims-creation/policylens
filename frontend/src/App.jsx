@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ClaimDocuments from './components/ClaimDocuments.jsx'
+import PolicyQuestion from './components/PolicyQuestion.jsx'
 
 import { request, postJson } from './api.js'
 
@@ -91,6 +92,7 @@ export default function App() {
           </dl>
 
           <ClaimDocuments key={claim.claimReference} claimReference={claim.claimReference} />
+          <PolicyQuestion key={claim.claimReference} claimReference={claim.claimReference} />
           <h2>Review history</h2>
           {loading && <p role="status">Loading review history…</p>}
           {historyError && <p role="alert">{historyError}</p>}
