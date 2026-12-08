@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AmountExplanation from './AmountExplanation.jsx'
 
 const currency = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -129,6 +130,9 @@ export default function ClaimAmountComparison({ claimReference, documents }) {
               : currency.format(result.difference)}
           </dd>
         </dl>
+      )}
+      {result && (
+        <AmountExplanation claimReference={claimReference} billId={billId} formId={formId} />
       )}
     </section>
   )
