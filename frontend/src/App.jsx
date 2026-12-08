@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ClaimDocuments from './components/ClaimDocuments.jsx'
+import ReviewDecision from './components/ReviewDecision.jsx'
 import PolicyQuestion from './components/PolicyQuestion.jsx'
 
 import { request, postJson } from './api.js'
@@ -13,6 +14,29 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [historyError, setHistoryError] = useState('')
+
+  async function loadHistory(claimReference) {
+    try {
+      const entries = await request(`/api/claims/${encodeURIComponent(claimReference)}/review/history`)
+      if (!Array.isArray(entries)) throw new Error('Expected a list of review entries.')
+      setHistory(entries)
+      setHistoryError('')
+    } catch (err) {
+      setHistory([])
+      setHistoryError(`Review history could not be loaded. ${err.message}`)
+    }
+  }
+
+  async function refreshReview() {
+    try {
+      setClaim(await request(`/api/claims/${encodeURIComponent(claim.claimReference)}`))
+    } catch (err) {
+      setError(`Decision saved. Reopen this claim to refresh its status. ${err.message}`)
+      setClaim(null)
+      return
+    }
+    await loadHistory(claim.claimReference)
+  }
 
   async function openClaim(event) {
     event.preventDefault()
@@ -35,15 +59,7 @@ export default function App() {
       setMode('open')
       setClaim(result)
 
-      try {
-        const entries = await request(`/api/claims/${encodeURIComponent(result.claimReference)}/review/history`)
-        if (!Array.isArray(entries)) {
-          throw new Error('Expected a list of review entries.')
-        }
-        setHistory(entries)
-      } catch (err) {
-        setHistoryError(`Review history could not be loaded. ${err.message}`)
-      }
+      await loadHistory(result.claimReference)
     } catch (err) {
       setError(`Claim request failed. ${err.message}`)
     } finally {
@@ -93,6 +109,8 @@ export default function App() {
 
           <ClaimDocuments key={claim.claimReference} claimReference={claim.claimReference} />
           <PolicyQuestion key={claim.claimReference} claimReference={claim.claimReference} />
+          <ReviewDecision key={claim.claimReference} claim={claim} busy={loading}
+            setBusy={setLoading} onRefresh={refreshReview} />
           <h2>Review history</h2>
           {loading && <p role="status">Loading review history…</p>}
           {historyError && <p role="alert">{historyError}</p>}
