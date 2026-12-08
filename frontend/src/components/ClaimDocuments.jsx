@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DocumentUpload from './DocumentUpload.jsx'
 import DocumentText from './DocumentText.jsx'
 import ClaimAmountComparison from './ClaimAmountComparison.jsx'
 
@@ -51,6 +52,10 @@ export default function ClaimDocuments({ claimReference }) {
   return (
     <section aria-label="Claim documents">
       <h2>Documents</h2>
+      {!loading && !error && (
+        <DocumentUpload documentsUrl={documentsUrl}
+          onUploaded={saved => setDocuments(current => [saved, ...current])} />
+      )}
 
       {loading && <p role="status">Loading documents…</p>}
       {error && <p role="alert">{error}</p>}
