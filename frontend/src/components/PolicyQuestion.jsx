@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { postJson } from '../api.js'
+import CitationPage from './CitationPage.jsx'
 
 export default function PolicyQuestion({ claimReference }) {
   const [question, setQuestion] = useState('')
@@ -51,6 +52,7 @@ export default function PolicyQuestion({ claimReference }) {
               <summary>Page {source.pageNumber} · {source.heading || `Passage ${source.chunkNumber}`}</summary>
               <small>{source.versionReference} · Passage {source.chunkNumber}</small>
               <blockquote>{source.text}</blockquote>
+              <CitationPage source={source} />
             </details>
           ))}
         </div>
