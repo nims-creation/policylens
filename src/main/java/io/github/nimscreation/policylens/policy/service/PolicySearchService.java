@@ -30,7 +30,8 @@ public class PolicySearchService {
 
     public Mono<List<PolicySearchHit>> search(long policyVersionId, String question) {
         return embeddingService.embedQuestion(question)
-                .flatMap(vector -> queryQdrant(policyVersionId, vector));
+                .flatMap(vector -> queryQdrant(policyVersionId, vector))
+                .map(candidates -> PolicyReranker.rank(question, candidates));
     }
 
     private Mono<List<PolicySearchHit>> queryQdrant(
@@ -44,7 +45,7 @@ public class PolicySearchService {
         var request = Map.of(
                 "query", vector,
                 "filter", Map.of("must", List.of(versionCondition)),
-                "limit", 3,
+                "limit", 12,
                 "with_payload", List.of(
                         "policyVersionId", "versionReference", "pageNumber",
                         "chunkNumber", "heading", "text"
