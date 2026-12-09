@@ -53,7 +53,7 @@ export default function ClaimDocuments({ claimReference }) {
   return (
     <section className="panel" aria-label="Claim documents">
       <h2>Documents</h2>
-      {!loading && !error && (
+      {import.meta.env.VITE_PUBLIC_DEMO !== 'true' && !loading && !error && (
         <DocumentUpload documentsUrl={documentsUrl}
           onUploaded={saved => setDocuments(current => [saved, ...current])} />
       )}

@@ -6,6 +6,7 @@ import PolicyQuestion from './components/PolicyQuestion.jsx'
 import { request, postJson } from './api.js'
 
 export default function App() {
+  const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === 'true'
   const [mode, setMode] = useState('open')
   const [policyId, setPolicyId] = useState('')
   const [reference, setReference] = useState('')
@@ -41,7 +42,7 @@ export default function App() {
   async function openClaim(event) {
     event.preventDefault()
     const value = reference.trim()
-    if (loading || (mode === 'open' && !value)) return
+    if (loading || (!publicDemo && mode === 'open' && !value)) return
 
     setLoading(true)
     setClaim(null)
@@ -52,7 +53,7 @@ export default function App() {
     const path = `/api/claims/${encodeURIComponent(value)}`
 
     try {
-      const result = mode === 'create'
+      const result = publicDemo ? await postJson('/api/demo/claim', {}) : mode === 'create'
         ? await postJson('/api/claims', { policyVersionId: Number(policyId) })
         : await request(path)
       setReference(result.claimReference)
@@ -72,6 +73,8 @@ export default function App() {
       <header className="masthead"><span className="brand">PolicyLens</span></header>
       <h1>Claim workspace</h1>
       <section className="panel intake" aria-label="Claim intake">
+        {publicDemo ? <form onSubmit={openClaim}><p>Review a synthetic hospital bill and claim form using the Optima Secure wording.</p>
+          <button disabled={loading}>{loading ? 'Opening…' : 'Open demo claim'}</button></form> : <>
         <div className="switcher">
           <button disabled={loading} aria-pressed={mode === 'open'} onClick={() => setMode('open')}>Open claim</button>
           <button disabled={loading} aria-pressed={mode === 'create'} onClick={() => setMode('create')}>New claim</button>
@@ -91,7 +94,7 @@ export default function App() {
           <button disabled={loading} type="submit">
             {loading ? 'Loading…' : mode === 'create' ? 'Create claim' : 'Find claim'}
           </button>
-        </form>
+        </form></>}
       </section>
 
       {error && <p role="alert">{error}</p>}
