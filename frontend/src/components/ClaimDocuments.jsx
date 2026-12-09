@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import DocumentUpload from './DocumentUpload.jsx'
 import DocumentText from './DocumentText.jsx'
+import ScanPage from './ScanPage.jsx'
 import ClaimAmountComparison from './ClaimAmountComparison.jsx'
 
 export default function ClaimDocuments({ claimReference }) {
@@ -77,6 +78,7 @@ export default function ClaimDocuments({ claimReference }) {
               >
                 Open PDF
               </a>
+              <ScanPage url={`${documentsUrl}/${encodeURIComponent(document.documentId)}/scan`} />
               <DocumentText
                 textUrl={`${documentsUrl}/${encodeURIComponent(document.documentId)}/text`}
               />
