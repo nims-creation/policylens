@@ -26,3 +26,18 @@ test('an MCP host can discover tools and read a policy page via stdio', async ()
     api.close()
   }
 })
+
+test('assistant binds model-selected tools to the current claim and policy', async () => {
+  const { review } = await import('./assistant.mjs')
+  const called = []
+  const client = { async callTool(input) {
+    called.push(input)
+    return { content: [{ text: JSON.stringify({ policyVersionId: 3, pageNumber: 12 }) }] }
+  } }
+  const reply = parts => ({ candidates: [{ content: { role: 'model', parts } }] })
+  const answer = await review(client, 'CL-selected', 'Which page?', async request =>
+    request.contents.length === 1 ? reply([{ functionCall: { name: 'read_policy_page', args: { pageNumber: 12, policyVersionId: 99 } } }]) :
+      reply([{ text: 'See page 12.' }]))
+  assert.equal(answer, 'See page 12.')
+  assert.deepEqual(called[1].arguments, { pageNumber: 12, policyVersionId: 3 })
+})
