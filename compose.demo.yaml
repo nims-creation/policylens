@@ -1,0 +1,56 @@
+name: policylens-public-demo
+x-app: &app
+  build: .
+  image: policylens-demo:local
+  depends_on:
+    postgres:
+      condition: service_healthy
+    qdrant:
+      condition: service_started
+  environment: &env
+    SERVER_PORT: 8081
+    SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/policylens
+    POLICYLENS_DB_PASSWORD: ${POLICYLENS_DB_PASSWORD:?Set database password}
+    SPRING_AI_GOOGLE_GENAI_API_KEY: ${SPRING_AI_GOOGLE_GENAI_API_KEY:?Set Gemini API key}
+    SPRING_AI_GOOGLE_GENAI_CHAT_OPTIONS_MODEL: ${POLICYLENS_CHAT_MODEL:?Set the Gemini chat model verified for your account}
+    POLICYLENS_QDRANT_BASE_URL: http://qdrant:6333
+    POLICYLENS_STORAGE_ROOT: /app/documents
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: policylens
+      POSTGRES_USER: policylens
+      POSTGRES_PASSWORD: ${POLICYLENS_DB_PASSWORD:?Set database password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U policylens -d policylens"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    volumes:
+      - vectors:/qdrant/storage
+  prepare:
+    <<: *app
+    profiles: [setup]
+    environment:
+      <<: *env
+      SPRING_PROFILES_ACTIVE: prepare-demo
+  app:
+    <<: *app
+    environment:
+      <<: *env
+      SPRING_PROFILES_ACTIVE: public-demo
+      POLICYLENS_DEMO_DAILY_VISITORS: ${POLICYLENS_DEMO_DAILY_VISITORS:-50}
+      POLICYLENS_DEMO_DAILY_AI_REQUESTS: ${POLICYLENS_DEMO_DAILY_AI_REQUESTS:-100}
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - docs:/app/documents
+volumes:
+  pgdata:
+  vectors:
+  docs:
