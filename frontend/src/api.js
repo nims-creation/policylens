@@ -18,3 +18,22 @@ export function postJson(path, body) {
     body: JSON.stringify(body),
   })
 }
+
+export function getJson(path) {
+  return request(path, { headers: { Accept: 'application/json' } })
+}
+
+export function formatDateTime(value) {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+export function formatBytes(bytes) {
+  if (bytes == null) return '—'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
