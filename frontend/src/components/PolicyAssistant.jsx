@@ -1,6 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { postJson, request } from '../api.js'
-import { useToast } from './Toast.jsx'
 
 const SUGGESTIONS = [
   'Is prior approval required before hospitalisation?',
@@ -12,11 +11,13 @@ function PageModal({ citation, onClose }) {
   const [text, setText] = useState(null)
   const [error, setError] = useState('')
 
-  if (text === null && !error) {
+  useEffect(() => {
+    let cancelled = false
     request(`/api/policy-versions/${citation.policyVersionId}/pages/${citation.pageNumber}`)
-      .then((page) => setText(page.text?.trim() || 'No extractable text on this page.'))
-      .catch((err) => setError(err.message))
-  }
+      .then((page) => { if (!cancelled) setText(page.text?.trim() || 'No extractable text on this page.') })
+      .catch((err) => { if (!cancelled) setError(err.message) })
+    return () => { cancelled = true }
+  }, [citation.policyVersionId, citation.pageNumber])
 
   return (
     <div className="overlay" onClick={onClose}>
@@ -39,7 +40,6 @@ function PageModal({ citation, onClose }) {
 }
 
 export default function PolicyAssistant({ claimReference, onAnswer }) {
-  const toast = useToast()
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
