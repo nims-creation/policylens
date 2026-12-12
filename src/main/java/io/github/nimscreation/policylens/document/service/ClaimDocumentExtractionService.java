@@ -1,8 +1,9 @@
 package io.github.nimscreation.policylens.document.service;
 
+import io.github.nimscreation.policylens.document.extraction.BillImage;
 import io.github.nimscreation.policylens.document.extraction.PdfTextExtractor;
 import io.github.nimscreation.policylens.document.extraction.PdfTextExtractor.PageText;
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -11,11 +12,15 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class ClaimDocumentExtractionService {
 
     private final ClaimDocumentContentService contentService;
     private final PdfTextExtractor pdfTextExtractor;
+
+    public ClaimDocumentExtractionService(ClaimDocumentContentService contentService, PdfTextExtractor pdfTextExtractor) {
+        this.contentService = contentService;
+        this.pdfTextExtractor = pdfTextExtractor;
+    }
 
     public Optional<List<PageText>> extract(String claimReference, Long documentId)
             throws Exception {
@@ -26,6 +31,7 @@ public class ClaimDocumentExtractionService {
         }
 
         var document = content.get();
+        if (BillImage.mime(document.originalFilename()) != null) return Optional.of(List.of());
         byte[] pdfBytes;
 
         try (InputStream source = document.openStream().call()) {

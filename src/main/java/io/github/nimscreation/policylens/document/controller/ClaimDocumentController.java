@@ -1,8 +1,9 @@
 package io.github.nimscreation.policylens.document.controller;
 
+import io.github.nimscreation.policylens.document.extraction.BillImage;
 import io.github.nimscreation.policylens.document.dto.ClaimDocumentResponse;
 import io.github.nimscreation.policylens.document.service.ClaimDocumentService;
-import lombok.RequiredArgsConstructor;
+import java.io.ByteArrayInputStream;
 import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -23,10 +24,14 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/claims/{claimReference}/documents")
-@RequiredArgsConstructor
+
 public class ClaimDocumentController {
 
     private final ClaimDocumentService documentService;
+
+    public ClaimDocumentController(ClaimDocumentService documentService) {
+        this.documentService = documentService;
+    }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -38,6 +43,16 @@ public class ClaimDocumentController {
                     MediaType contentType = file.headers().getContentType();
 
                     try (InputStream source = DataBufferUtils.subscriberInputStream(file.content(), 1)) {
+                        String mime = BillImage.mime(file.filename());
+                        if (mime != null) {
+                            int limit = 10 * 1024 * 1024;
+                            byte[] bytes = source.readNBytes(limit + 1);
+                            if (bytes.length > limit) throw new IllegalArgumentException("Photo exceeds 10 MB");
+                            BillImage.validate(bytes, mime);
+                            return documentService.upload(claimReference, file.filename(), mime,
+                                    new ByteArrayInputStream(bytes)).orElseThrow(() ->
+                                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Claim not found"));
+                        }
                         return documentService.upload(
                                         claimReference,
                                         file.filename(),

@@ -84,14 +84,14 @@ export default function ClaimDocuments({ claimReference, onDocuments }) {
                 href={`${documentsUrl}/${encodeURIComponent(document.documentId)}/content`}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`Open PDF: ${document.originalFilename}`}
+                aria-label={`Open document: ${document.originalFilename}`}
               >
-                Open PDF <ArrowUpRight size={15} />
+                {document.contentType.startsWith('image/') ? 'Download photo' : 'Open PDF'} <ArrowUpRight size={15} />
               </a></div>
               <ScanPage url={`${documentsUrl}/${encodeURIComponent(document.documentId)}/scan`} />
-              <DocumentText
+              {!document.contentType.startsWith('image/') && <DocumentText
                 textUrl={`${documentsUrl}/${encodeURIComponent(document.documentId)}/text`}
-              />
+              />}
             </li>
           ))}
         </ul>

@@ -13,8 +13,8 @@ export default function DocumentUpload({ documentsUrl, onUploaded }) {
     const form = event.currentTarget
     setError('')
     setNotice('')
-    if (!file.name.toLowerCase().endsWith('.pdf') || !file.size || file.size > 10 * 1024 * 1024) {
-      setError('Choose a non-empty PDF up to 10 MB.')
+    if (!/\.(pdf|jpe?g|png)$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024) {
+      setError('Choose a non-empty PDF, JPG or PNG up to 10 MB.')
       return
     }
     setBusy(true)
@@ -35,15 +35,15 @@ export default function DocumentUpload({ documentsUrl, onUploaded }) {
 
   return (
     <form onSubmit={upload}>
-      <label>Claim PDF
-        <input type="file" accept=".pdf,application/pdf" disabled={busy}
+      <label>Claim PDF or photo (10 MB, up to 16 MP)
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={busy}
           onChange={event => {
             setFile(event.target.files[0] || null)
             setError('')
             setNotice('')
           }} />
       </label>
-      <button disabled={!file || busy}>{busy ? 'Uploading…' : 'Upload PDF'}</button>
+      <button disabled={!file || busy}>{busy ? 'Uploading…' : 'Upload PDF or photo'}</button>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
     </form>
