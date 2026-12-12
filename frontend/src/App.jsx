@@ -1,3 +1,6 @@
+import '@fontsource-variable/dm-sans/index.css'
+import { ArrowRight, ArrowLeft, Search, Plus } from 'lucide-react'
+import { GlassFolder, ReviewSteps, WorkspaceHeader } from './components/WorkspaceHeader.jsx'
 import { useState } from 'react'
 import ClaimDocuments from './components/ClaimDocuments.jsx'
 import PolicyAssistant from './components/PolicyAssistant.jsx'
@@ -13,6 +16,7 @@ export default function App() {
   const [reference, setReference] = useState('')
   const [claim, setClaim] = useState(null)
   const [history, setHistory] = useState([])
+  const [documents, setDocuments] = useState(null)
   const [lastAnswer, setLastAnswer] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -49,6 +53,7 @@ export default function App() {
     setLoading(true)
     setClaim(null)
     setHistory([])
+    setDocuments(null)
     setLastAnswer(null)
     setError('')
     setHistoryError('')
@@ -73,44 +78,57 @@ export default function App() {
   const reviewed = claim?.reviewStatus === 'REVIEWED'
 
   return (
-    <main>
-      <header className="masthead">
-        <span className="brand">PolicyLens</span>
-        <span className="hint">Hospital claim review</span>
-      </header>
-      <h1>Claim workspace</h1>
-
-      <section className="panel intake" aria-label="Claim intake">
-        {publicDemo ? (
-          <form onSubmit={openClaim}>
-            <p>Review a synthetic hospital bill and claim form using the Optima Secure wording.</p>
-            <button disabled={loading}>{loading ? 'Opening…' : 'Open demo claim'}</button>
-          </form>
-        ) : (
-          <>
-            <div className="switcher">
-              <button type="button" disabled={loading} aria-pressed={mode === 'open'} onClick={() => setMode('open')}>Open claim</button>
-              <button type="button" disabled={loading} aria-pressed={mode === 'create'} onClick={() => setMode('create')}>New claim</button>
+    <main className={claim ? 'reviewing' : 'landing'}>
+      <WorkspaceHeader publicDemo={publicDemo} />
+      {claim ? (
+        <div className="review-title">
+          <h1>Claim review</h1>
+          <button className="btn-ghost" disabled={loading} onClick={() => { setClaim(null); setError('') }}>
+            <ArrowLeft size={16} /> Workspace
+          </button>
+        </div>
+      ) : (
+        <>
+          <section className="panel intake" aria-label="Claim intake">
+            <GlassFolder />
+            <div className="intake-content">
+                <p className="eyebrow">{publicDemo ? 'Synthetic hospital claim' : 'Hospital insurance'}</p>
+                <h1>Claim workspace</h1>
+                {publicDemo ? (
+                  <form onSubmit={openClaim}>
+                    <p>Investigate a ₹3,600 discrepancy across two sample documents and check the Optima Secure policy.</p>
+                    <button disabled={loading}>{loading ? 'Opening…' : 'Open demo claim'} <ArrowRight size={18} /></button>
+                  </form>
+                ) : (
+                  <>
+                    <div className="switcher">
+                      <button type="button" disabled={loading} aria-pressed={mode === 'open'} onClick={() => setMode('open')}><Search size={16} /> Open claim</button>
+                      <button type="button" disabled={loading} aria-pressed={mode === 'create'} onClick={() => setMode('create')}><Plus size={17} /> New claim</button>
+                    </div>
+                    <form onSubmit={openClaim}>
+                      {mode === 'open' ? (
+                        <label>Claim reference
+                          <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Enter claim reference (CL-…)" disabled={loading} required />
+                        </label>
+                      ) : (
+                        <label>Policy version ID
+                          <input type="number" min="1" step="1" value={policyId} onChange={e => setPolicyId(e.target.value)} disabled={loading} required />
+                        </label>
+                      )}
+                      <button type="submit" disabled={loading}>
+                        {loading ? 'Loading…' : mode === 'create' ? 'Create claim' : 'Find claim'} <ArrowRight size={17} />
+                      </button>
+                    </form>
+                  </>
+                )}
             </div>
-            <form onSubmit={openClaim}>
-              {mode === 'open' ? (
-                <label>Claim reference
-                  <input value={reference} onChange={e => setReference(e.target.value)} placeholder="CL-…" disabled={loading} required />
-                </label>
-              ) : (
-                <label>Policy version ID
-                  <input type="number" min="1" step="1" value={policyId} onChange={e => setPolicyId(e.target.value)} disabled={loading} required />
-                </label>
-              )}
-              <button type="submit" disabled={loading}>
-                {loading ? 'Loading…' : mode === 'create' ? 'Create claim' : 'Find claim'}
-              </button>
-            </form>
-          </>
-        )}
-      </section>
+          </section>
+        {error && <p role="alert">{error}</p>}
+        <ReviewSteps />
+        </>
+      )}
 
-      {error && <p role="alert" style={{ marginTop: '1rem' }}>{error}</p>}
+      {claim && error && <p role="alert" style={{ marginTop: '1rem' }}>{error}</p>}
 
       {claim && (
         <>
@@ -126,7 +144,7 @@ export default function App() {
 
           <div className="workspace">
             <div className="col">
-              <ClaimDocuments key={claim.claimReference} claimReference={claim.claimReference} />
+              <ClaimDocuments onDocuments={setDocuments} key={claim.claimReference} claimReference={claim.claimReference} />
               <PolicyAssistant key={claim.claimReference} claimReference={claim.claimReference} onAnswer={setLastAnswer} />
             </div>
             <div className="col">
@@ -135,7 +153,7 @@ export default function App() {
               <ReviewHistory history={history} />
             </div>
             <div className="full">
-              <ReviewReport claim={claim} history={history} lastAnswer={lastAnswer} />
+              <ReviewReport documents={documents} claim={claim} history={history} lastAnswer={lastAnswer} />
             </div>
           </div>
         </>

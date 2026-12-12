@@ -118,7 +118,7 @@ export default function ClaimAmountComparison({ claimReference, documents }) {
       {result && (
         <dl aria-live="polite">
           <dt>Comparison status</dt>
-          <dd>{result.status}</dd>
+          <dd><span className={`pill ${result.status === 'MATCH' ? 'status-approve' : 'status-request'}`}>{result.status}</span></dd>
           <dt>Hospital bill total</dt>
           <dd>{formatEvidence(result.billTotal)}</dd>
           <dt>Claimed amount</dt>

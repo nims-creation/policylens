@@ -1,24 +1,13 @@
-import { useEffect, useState } from 'react'
-import { getJson, formatDateTime, formatBytes } from '../api.js'
+import { formatDateTime, formatBytes } from '../api.js'
 
-export default function ReviewReport({ claim, history, lastAnswer }) {
-  const [documents, setDocuments] = useState(null)
-
-  useEffect(() => {
-    let cancelled = false
-    getJson(`/api/claims/${encodeURIComponent(claim.claimReference)}/documents`)
-      .then((items) => { if (!cancelled) setDocuments(Array.isArray(items) ? items : []) })
-      .catch(() => { if (!cancelled) setDocuments([]) })
-    return () => { cancelled = true }
-  }, [claim.claimReference])
-
+export default function ReviewReport({ claim, history, lastAnswer, documents }) {
   const latestDecision = history[history.length - 1]
 
   return (
     <section className="panel" aria-label="Review report">
       <div className="panel-head">
         <h2><span className="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span>Review report</h2>
-        <button className="btn btn-primary btn-sm" onClick={() => window.print()}>Print / Save as PDF</button>
+        <button className="btn btn-primary btn-sm" disabled={!documents} onClick={() => window.print()}>Print / Save as PDF</button>
       </div>
       <p className="faint">Generates a consolidated, print-friendly summary of this claim — metadata, documents, latest policy finding and the full decision audit trail.</p>
 

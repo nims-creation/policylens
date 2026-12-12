@@ -1,10 +1,11 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { postJson, request } from '../api.js'
 
 const SUGGESTIONS = [
-  'Is prior approval required before hospitalisation?',
+  'What conditions apply to home health care?',
   'What conditions apply to room rent limits?',
-  'Which documents are mandatory for a cashless claim?',
+  'What is the patient’s exact daily room-rent limit?',
 ]
 
 function PageModal({ citation, onClose }) {
@@ -19,7 +20,7 @@ function PageModal({ citation, onClose }) {
     return () => { cancelled = true }
   }, [citation.policyVersionId, citation.pageNumber])
 
-  return (
+  return createPortal(
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Policy page">
         <div className="modal-head">
@@ -35,7 +36,7 @@ function PageModal({ citation, onClose }) {
           {!error && text !== null && text}
         </div>
       </div>
-    </div>
+    </div>, document.body
   )
 }
 

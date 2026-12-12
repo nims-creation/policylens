@@ -1,10 +1,12 @@
+import { Files, FileText, ArrowUpRight } from 'lucide-react'
+import { formatBytes } from '../api.js'
 import { useEffect, useState } from 'react'
 import DocumentUpload from './DocumentUpload.jsx'
 import DocumentText from './DocumentText.jsx'
 import ScanPage from './ScanPage.jsx'
 import ClaimAmountComparison from './ClaimAmountComparison.jsx'
 
-export default function ClaimDocuments({ claimReference }) {
+export default function ClaimDocuments({ claimReference, onDocuments }) {
   const [documents, setDocuments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -33,6 +35,7 @@ export default function ClaimDocuments({ claimReference }) {
 
         if (!controller.signal.aborted) {
           setDocuments(items)
+          onDocuments(items)
         }
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -48,14 +51,19 @@ export default function ClaimDocuments({ claimReference }) {
     loadDocuments()
 
     return () => controller.abort()
-  }, [documentsUrl])
+  }, [documentsUrl, onDocuments])
 
   return (
     <section className="panel" aria-label="Claim documents">
-      <h2>Documents</h2>
+      <div className="panel-head"><h2><span className="section-icon"><Files /></span>Documents</h2>
+        {!loading && !error && <small>{documents.length} uploaded</small>}</div>
       {import.meta.env.VITE_PUBLIC_DEMO !== 'true' && !loading && !error && (
         <DocumentUpload documentsUrl={documentsUrl}
-          onUploaded={saved => setDocuments(current => [saved, ...current])} />
+          onUploaded={saved => {
+            const updated = [saved, ...documents]
+            setDocuments(updated)
+            onDocuments(updated)
+          }} />
       )}
 
       {loading && <p role="status">Loading documents…</p>}
@@ -66,18 +74,20 @@ export default function ClaimDocuments({ claimReference }) {
       )}
 
       {documents.length > 0 && (
-        <ul>
+        <ul className="documents">
           {documents.map((document) => (
             <li key={document.documentId}>
-              {document.originalFilename}{' — '}
+              <div className="doc-heading">
+                <FileText size={22} />
+                <div><strong>{document.originalFilename}</strong><small>{formatBytes(document.fileSizeBytes)}</small></div>
               <a
                 href={`${documentsUrl}/${encodeURIComponent(document.documentId)}/content`}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`Open PDF: ${document.originalFilename}`}
               >
-                Open PDF
-              </a>
+                Open PDF <ArrowUpRight size={15} />
+              </a></div>
               <ScanPage url={`${documentsUrl}/${encodeURIComponent(document.documentId)}/scan`} />
               <DocumentText
                 textUrl={`${documentsUrl}/${encodeURIComponent(document.documentId)}/text`}
