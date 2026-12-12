@@ -6,7 +6,9 @@ export async function request(path, options = {}) {
   const response = await fetch(path, { ...options, headers })
   if (!response.ok) {
     const details = await response.json().catch(() => null)
-    throw new Error(details?.message || `Request failed (HTTP ${response.status}).`)
+    const error = new Error(details?.message || `Request failed (HTTP ${response.status}).`)
+    error.status = response.status
+    throw error
   }
   return response.status === 204 ? null : response.json()
 }

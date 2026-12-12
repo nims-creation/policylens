@@ -2,6 +2,7 @@ import '@fontsource-variable/dm-sans/index.css'
 import { ArrowRight, ArrowLeft, Search, Plus } from 'lucide-react'
 import { GlassFolder, ReviewSteps, WorkspaceHeader } from './components/WorkspaceHeader.jsx'
 import { useState } from 'react'
+import PolicyDashboard from './components/PolicyDashboard.jsx'
 import PolicyPicker from './components/PolicyPicker.jsx'
 import ClaimDocuments from './components/ClaimDocuments.jsx'
 import PolicyAssistant from './components/PolicyAssistant.jsx'
@@ -77,6 +78,13 @@ export default function App() {
     }
   }
 
+  if (!publicDemo && mode === 'policies') return (
+    <main>
+      <WorkspaceHeader publicDemo={false} />
+      <PolicyDashboard onBack={() => setMode('create')} />
+    </main>
+  )
+
   const reviewed = claim?.reviewStatus === 'REVIEWED'
 
   return (
@@ -115,10 +123,13 @@ export default function App() {
                       ) : (
                         <PolicyPicker disabled={loading} />
                       )}
-                      <button type="submit" disabled={loading}>
-                        {loading ? 'Loading…' : mode === 'create' ? 'Create claim' : 'Find claim'} <ArrowRight size={17} />
-                      </button>
+                      {mode === 'open' && (
+                        <button type="submit" disabled={loading}>
+                          {loading ? 'Loading…' : 'Find claim'} <ArrowRight size={17} />
+                        </button>
+                      )}
                     </form>
+                    <button className="btn-ghost manage-link" disabled={loading} onClick={() => { setError(''); setMode('policies') }}>Manage policies <ArrowRight size={16} /></button>
                   </>
                 )}
             </div>

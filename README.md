@@ -248,6 +248,10 @@ Use this mode for code changes, original uploads, corrections, live evaluations 
 
 ### Import a policy and index the full PDF
 
+In the private workspace, open **Manage policies**. Select or enter an insurer, enter the product and version reference, then drop a PDF or browse for it. Choose **Upload and index**. While work is queued, running or waiting for a retry, the library checks progress every three seconds. If a job fails, resolve the reported issue and choose **Retry indexing**. If the list fails to load, use **Refresh**.
+
+Check skipped pages before selecting **Activate**. **Workspace → New claim** lists active editions grouped by insurer. Deactivating an edition removes it from new claim selection. **Index full PDF** on a bundled edition disables it until indexing finishes and you activate it again. The public demo hides these controls.
+
 Use the private API on a trusted machine. Keep the demo's single-page setup for a low-quota walkthrough. Full indexing sends each nonblank page's chunks to the embedding provider. Check that you have permission to process the wording. Do not upload patient schedules or submit claim documents here.
 
 **Postman example** — Start with a short synthetic policy PDF. Choose POST and enter `http://127.0.0.1:8081/api/policy-versions`. Set these three fields under **Params**.

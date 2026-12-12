@@ -1,0 +1,47 @@
+.manage-link { margin-top: 16px; }
+.intake label, .intake select { min-width: 0; max-width: 100%; }
+.catalog { overflow-wrap: anywhere; }
+.catalog .review-title, .editions header, .edition-heading, .edition-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.catalog .review-title, .editions header { justify-content: space-between; }
+.catalog .review-title { margin: 28px 0 8px; }
+.catalog h1, .catalog h3 { margin: 0; }
+.catalog-grid {
+  display: grid; gap: 24px; grid-template-columns: minmax(310px, 2fr) minmax(0, 3fr);
+  align-items: start; margin-top: 24px;
+}
+.catalog .panel { padding: clamp(18px, 2vw, 30px); min-width: 0; margin: 0; }
+.catalog small, .editions > p, .edition p { color: var(--muted); }
+.catalog small { font-size: 13px; font-weight: 500; }
+.catalog .job-error { color: var(--reject); }
+.catalog fieldset { gap: 16px; }
+.pdf-drop {
+  display: grid; place-items: center; text-align: center; position: relative;
+  padding: 22px 10px; background: #e4ecff99; border: 1.5px dashed #899be2;
+  border-radius: 16px; color: var(--brand); cursor: pointer;
+}
+.pdf-drop input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.pdf-drop:focus-within, .pdf-drop:hover { outline: 2px solid var(--focus); }
+.edition {
+  padding: 18px; margin-top: 14px; background: linear-gradient(125deg,#ffffffed,#f6faffad);
+  border: 1px solid white; border-radius: 18px; box-shadow: 0 6px 16px #304a9210;
+}
+.edition-heading { margin-bottom: 14px; }
+.edition-heading div { flex: 1; min-width: 110px; }
+.edition h3 { font-size: 18px; }
+.edition-icon {
+  display: grid; place-items: center; width: 44px; height: 48px; border-radius: 12px;
+  background: linear-gradient(145deg,#9e98ff,#4453d3); color: white;
+  box-shadow: inset 0 2px 4px #ffffff73, 0 4px 0 #3542b5, 0 9px 14px #363eb32b;
+  transform: rotate(-5deg);
+}
+.edition strong { font-size: 13px; border-radius: 20px; padding: 4px 10px; background: #e9edfa; color: #47567a; }
+.edition .available { background: #d6f8ea; color: #116347; }
+.edition progress { width: 100%; accent-color: var(--brand); }
+.edition-actions:not(:empty) { margin-top: 14px; }
+.catalog button { font-size: 14px; }
+@media (max-width: 790px) {
+  .catalog-grid { grid-template-columns: minmax(0, 1fr); }
+  .edition { padding: 14px; }
+}
