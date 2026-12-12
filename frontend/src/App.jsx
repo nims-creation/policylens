@@ -2,6 +2,7 @@ import '@fontsource-variable/dm-sans/index.css'
 import { ArrowRight, ArrowLeft, Search, Plus } from 'lucide-react'
 import { GlassFolder, ReviewSteps, WorkspaceHeader } from './components/WorkspaceHeader.jsx'
 import { useState } from 'react'
+import PolicyPicker from './components/PolicyPicker.jsx'
 import ClaimDocuments from './components/ClaimDocuments.jsx'
 import PolicyAssistant from './components/PolicyAssistant.jsx'
 import ReviewDecision from './components/ReviewDecision.jsx'
@@ -12,7 +13,6 @@ import { request, postJson } from './api.js'
 export default function App() {
   const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === 'true'
   const [mode, setMode] = useState('open')
-  const [policyId, setPolicyId] = useState('')
   const [reference, setReference] = useState('')
   const [claim, setClaim] = useState(null)
   const [history, setHistory] = useState([])
@@ -47,6 +47,8 @@ export default function App() {
 
   async function openClaim(event) {
     event.preventDefault()
+    const policyId = new FormData(event.currentTarget).get('policyVersionId')
+    if (mode === 'create' && !policyId) return
     const value = reference.trim()
     if (loading || (!publicDemo && mode === 'open' && !value)) return
 
@@ -111,9 +113,7 @@ export default function App() {
                           <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Enter claim reference (CL-…)" disabled={loading} required />
                         </label>
                       ) : (
-                        <label>Policy version ID
-                          <input type="number" min="1" step="1" value={policyId} onChange={e => setPolicyId(e.target.value)} disabled={loading} required />
-                        </label>
+                        <PolicyPicker disabled={loading} />
                       )}
                       <button type="submit" disabled={loading}>
                         {loading ? 'Loading…' : mode === 'create' ? 'Create claim' : 'Find claim'} <ArrowRight size={17} />
