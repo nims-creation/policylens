@@ -8,6 +8,7 @@ import ClaimAmountComparison from './ClaimAmountComparison.jsx'
 
 export default function ClaimDocuments({ claimReference, onDocuments }) {
   const [documents, setDocuments] = useState([])
+  const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -88,7 +89,7 @@ export default function ClaimDocuments({ claimReference, onDocuments }) {
               >
                 {document.contentType.startsWith('image/') ? 'Download photo' : 'Open PDF'} <ArrowUpRight size={15} />
               </a></div>
-              <ScanPage url={`${documentsUrl}/${encodeURIComponent(document.documentId)}/scan`} />
+              <ScanPage url={`${documentsUrl}/${encodeURIComponent(document.documentId)}`} photo={document.contentType.startsWith("image/")} onSaved={() => setRevision(value => value + 1)} />
               {!document.contentType.startsWith('image/') && <DocumentText
                 textUrl={`${documentsUrl}/${encodeURIComponent(document.documentId)}/text`}
               />}
@@ -99,6 +100,7 @@ export default function ClaimDocuments({ claimReference, onDocuments }) {
 
       {documents.length >= 2 && (
         <ClaimAmountComparison
+          key={revision}
           claimReference={claimReference}
           documents={documents}
         />

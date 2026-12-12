@@ -11,7 +11,7 @@ const currency = new Intl.NumberFormat('en-IN', {
 function formatEvidence(evidence) {
   if (evidence?.value == null) return 'Unavailable'
 
-  const amount = currency.format(evidence.value)
+  const amount = currency.format(evidence.value) + (evidence.source === 'REVIEWER' ? ' · Reviewer verified' : '')
   return evidence.pageNumber == null
     ? amount
     : `${amount} (page ${evidence.pageNumber})`
