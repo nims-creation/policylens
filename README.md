@@ -2,7 +2,7 @@
 
 **A hospital reimbursement review workspace that connects claim amounts, source documents and policy clauses.**
 
-[Problem](#problem-statement) · [Try the demo](#run-the-demo) · [Architecture](#system-architecture) · [System design](#system-design) · [Local development](#local-development) · [API](#api-reference) · [Evaluation](#testing-and-evaluation) · [Deployment](#deployment-and-production-readiness)
+[Problem](#problem-statement) · [Try the demo](#run-the-demo) · [Architecture](#system-architecture) · [System design](#system-design) · [Local development](#local-development) · [Import policies](#import-a-policy-and-index-the-full-pdf) · [API](#api-reference) · [Evaluation](#testing-and-evaluation) · [Deployment](#deployment-and-production-readiness)
 
 | Review task | What the reviewer can inspect |
 | --- | --- |
@@ -185,6 +185,8 @@ The API permits a direct final decision from `NEW`. It does not require the revi
 ```mermaid
 erDiagram
     POLICY_VERSIONS ||--o{ CLAIMS : governs
+    POLICY_VERSIONS ||--o| POLICY_SOURCES : stores
+    POLICY_SOURCES ||--|| POLICY_INDEX_JOBS : tracks
     CLAIMS ||--o{ CLAIM_DOCUMENTS : owns
     CLAIM_DOCUMENTS ||--o{ VERIFIED_DOCUMENT_AMOUNTS : records
     CLAIMS ||--o{ CLAIM_REVIEW_DECISIONS : tracks
@@ -194,7 +196,8 @@ erDiagram
 
 | Record | What to look for when debugging |
 | --- | --- |
-| `policy_versions` | Insurer, product and version reference identify one edition. `document_key` resolves beneath the repository's `policies/` directory. |
+| `policy_versions` | Insurer, product and version reference identify one edition. `document_key` identifies either a bundled PDF under `policies/` or a managed snapshot by hash. |
+| `policy_sources`, `policy_index_jobs`, `policy_index_permit` | PDF snapshots, durable batch checkpoints and one shared worker lease. |
 | `claims` | An internal ID joins records. The unique `claim_reference` is the identifier used in reviewer URLs. |
 | `claim_documents` | Claim ID, original filename, storage key, media type, byte count and upload timestamp. Back up the referenced files with the database. |
 | `verified_document_amounts` | Role, page, amount, optional bill number, reviewer and time. The newest entry by ID for the document wins. |
@@ -202,7 +205,7 @@ erDiagram
 | `comparison_batches` and `comparison_jobs` | Original JSON input and ordered jobs. Jobs hold claim references and document IDs as inputs, without foreign keys to those records. |
 | `demo_visitors` and `demo_usage` | Session-to-claim mapping and daily usage counters. |
 
-[Flyway migrations V1–V6](src/main/resources/db/migration) define the schema. Add a new migration for schema changes and keep applied migrations intact.
+[Flyway migrations V1–V8](src/main/resources/db/migration) define the schema. Add a new migration for schema changes and keep applied migrations intact.
 
 ### 5. Batch processing and external tools
 
@@ -243,9 +246,42 @@ Use this mode for code changes, original uploads, corrections, live evaluations 
 | `POLICYLENS_QDRANT_BASE_URL` | `http://127.0.0.1:6333` |
 | `POLICYLENS_STORAGE_ROOT` | Optional writable directory. Defaults to `policylens-data/documents` under the JVM user's home. |
 
-### Prepare private policy search
+### Import a policy and index the full PDF
 
-Use Postman against the private services. Replace `{id}` with the policy version ID returned by the seed query. The [bundled wording](policies/hdfc-ergo/optima-secure/HDFHLIP26058V082526/wording.pdf) must be accessible from the app's working directory.
+Use the private API on a trusted machine. Keep the demo's single-page setup for a low-quota walkthrough. Full indexing sends each nonblank page's chunks to the embedding provider. Check that you have permission to process the wording. Do not upload patient schedules or submit claim documents here.
+
+**Postman example** — Start with a short synthetic policy PDF. Choose POST and enter `http://127.0.0.1:8081/api/policy-versions`. Set these three fields under **Params**.
+
+| Key | Synthetic example |
+| --- | --- |
+| `insurerName` | Example Health |
+| `productName` | Hospital Cover |
+| `versionReference` | DEMO-2026-V1 |
+
+Under **Body → form-data**, create one key named `file`, set its type to **File** and choose the PDF. Let Postman set the multipart boundary. Metadata goes in the query because the application accepts one multipart part. The endpoint accepts an unlocked text PDF up to 10 MiB, 500 pages and five million extracted characters. Pages without text are skipped, and a PDF without any usable text is rejected. Policy ingestion does not perform OCR.
+
+A successful upload returns HTTP 202 with an edition ID. Save it as `{id}` for the following requests. Paths below are relative to `http://127.0.0.1:8081/api/policy-versions`.
+
+| Method | Suffix | Purpose |
+| --- | --- | --- |
+| GET | none | List insurers, products, editions, activation and job status. |
+| GET | `/{id}` | Poll state, completed and total pages, skipped pages, indexed chunks, consecutive failures, next attempt and last error. |
+| POST | `/{id}/index` | One-time full import of an existing filesystem edition marked EXTERNAL. No body. This deactivates it for new claims until explicitly reactivated. |
+| POST | `/{id}/retry` | Resume a FAILED job from the last confirmed batch after fixing the cause. No body. |
+| PUT | `/{id}/active?active=true` | Enable new claims once the import is READY. Review skipped pages and sample citations first. |
+| PUT | `/{id}/active?active=false` | Stop accepting new claims. Existing claim lookups still work. This does not cancel indexing or delete vectors. |
+
+The original PDF and page text are stored in PostgreSQL for managed editions. A repeated insurer, product and edition combination or identical managed file returns 409. Use a new edition for revised wording. Existing filesystem records remain available until explicitly imported. A job in progress may expose partial results through direct policy queries or older claims. Do not assume full coverage before READY. Keep single-page indexing separate from an ongoing job.
+
+**Progress and recovery** — A private scheduled worker claims one batch at a time using a database-wide permit. It checks or creates the Qdrant collection, processes up to eight chunks from one page and records progress only after Qdrant confirms the upsert. Stable point IDs make replay safe if the process exits after a write. A two-minute lease allows recovery from a crash. Page progress is `completedPages / totalPages`, including skipped pages. Inspect `indexedChunks` for progress within a page.
+
+Jobs move from QUEUED to RUNNING and back to QUEUED between batches. Temporary failures move to RETRY_WAIT with up to three automatic retries. HTTP 429 also pauses other automatic jobs and respects numeric Retry-After values up to one day. Permanent HTTP errors such as 400 move directly to FAILED. The default delay is ten seconds between successful nonempty batches. Set `policylens.ingestion.delay-seconds` to adjust pacing or `POLICYLENS_INGESTION_ENABLED=false` to pause the worker before startup. These controls do not cover chat, manual indexing or interactive search. Free-tier limits vary.
+
+On a disposable private database, start with the worker disabled and run `node --test dev/eval/policy-catalog.test.mjs`. The test leaves a queued synthetic import behind. Discard the test database before enabling live provider calls.
+
+### Prepare private policy search for a single page
+
+Use Postman against the private services. Replace `{id}` with the policy version ID returned by the seed query. For an existing filesystem edition, the [bundled wording](policies/hdfc-ergo/optima-secure/HDFHLIP26058V082526/wording.pdf) must be accessible from the app's working directory.
 
 | Order | Request | What to check |
 | --- | --- | --- |
