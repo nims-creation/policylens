@@ -41,3 +41,7 @@ The Node checks use Node 24 and the project root as their working directory. Set
 - Private API with the batch worker: `node --test dev/eval/batch.test.mjs`.
 - Private API with Gemini credentials: set `POLICYLENS_EVAL_POLICY_ID` to an existing policy ID. Run `node --test dev/eval/document-guardrail.test.mjs dev/eval/scan.test.mjs`. These checks create synthetic claims. The scanned fixture has a printed ground truth of SCAN-DEMO-042 and ₹24,800.
 - For the live RAG checks above, set `POLICYLENS_EVAL_CLAIM` to a claim linked to the indexed Optima Secure version. These small regression cases are not a population-level accuracy measurement.
+
+## Evaluation results
+
+The deterministic PDF comparison workflow extracted 39 of 41 known INR amounts exactly across 24 synthetic claim pairs. It passed 22 complete cases and flagged all six review-required cases, with two additional referrals. See the [benchmark, failure analysis and policy QA grading rubric](dev/eval/README.md).
