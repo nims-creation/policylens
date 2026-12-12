@@ -39,20 +39,14 @@ public class PolicyPageService {
         }
 
         PolicyVersion policy = result.get();
-        if (policy.getDocumentKey().startsWith("sha256:")) {
+        if (Boolean.TRUE.equals(db.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM policy_sources WHERE policy_id=?)", Boolean.class, policyVersionId))) {
             return db.query("SELECT pages[?] FROM policy_sources WHERE policy_id=? AND cardinality(pages)>=?",
                     (rs, row) -> new PolicyPageResponse(policyVersionId, policy.getVersionReference(),
                             pageNumber, rs.getString(1)), pageNumber, policyVersionId, pageNumber)
                     .stream().findFirst();
         }
-        Path policyRoot = Path.of("policies").toRealPath();
-        Path pdfPath = Path.of(policy.getDocumentKey()).toRealPath();
-
-        if (!pdfPath.startsWith(policyRoot) || !Files.isRegularFile(pdfPath)) {
-            throw new IOException("Invalid policy document location");
-        }
-
-        var pages = pdfTextExtractor.extract(Files.readAllBytes(pdfPath));
+        var pages = pdfTextExtractor.extract(readSource(policy.getDocumentKey()));
         if (pageNumber > pages.size()) {
             return Optional.empty();
         }
@@ -64,5 +58,20 @@ public class PolicyPageService {
                 page.pageNumber(),
                 page.text()
         ));
+    }
+
+    static byte[] readSource(String key) throws IOException {
+        Path policyRoot = Path.of("policies").toRealPath();
+        Path pdfPath = Path.of(key).toRealPath();
+
+        if (!pdfPath.startsWith(policyRoot) || !Files.isRegularFile(pdfPath)) {
+            throw new IOException("Invalid policy document location");
+        }
+
+        try (var input = Files.newInputStream(pdfPath)) {
+            byte[] pdf = input.readNBytes(10485761);
+            if (pdf.length > 10485760) throw new IOException("PDF exceeds 10 MiB");
+            return pdf;
+        }
     }
 }

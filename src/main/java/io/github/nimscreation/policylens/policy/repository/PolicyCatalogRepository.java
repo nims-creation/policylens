@@ -42,6 +42,10 @@ public class PolicyCatalogRepository {
                 insurer, product, version).stream().findFirst().orElse(null);
     }
 
+    public String lockAndReadKey(long id) {
+        return db.queryForObject("SELECT document_key FROM policy_versions WHERE id=? FOR UPDATE", String.class, id);
+    }
+
     public void queue(long id, String digest, byte[] pdf, String[] pages) {
         db.update("INSERT INTO policy_sources(policy_id,sha256,pdf,pages) VALUES (?,?,?,?)", ps -> {
             ps.setLong(1, id);

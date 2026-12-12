@@ -39,7 +39,8 @@ public class PolicyCatalog {
     }
 
     private static String[] read(byte[] bytes) {
-        if (bytes.length == 0 || bytes.length > 10485760)
+        if (bytes.length == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Empty PDF");
+        if (bytes.length > 10485760)
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Expected PDF up to 10 MiB");
         try (var pdf = Loader.loadPDF(bytes)) {
             int count = pdf.getNumberOfPages();
@@ -83,11 +84,39 @@ public class PolicyCatalog {
     }
 
     @Transactional
-    public PolicySummary change(long id, Boolean active) {
+    public PolicySummary indexExisting(long id) throws java.security.NoSuchAlgorithmException {
         get(id);
-        int updated = active == null ? repository.retry(id) : repository.setActive(id, active);
+        String key = repository.lockAndReadKey(id);
+        if (!get(id).state().equals("EXTERNAL"))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Edition already has an index job");
+        try {
+            byte[] pdf = PolicyPageService.readSource(key);
+            String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pdf));
+            repository.queue(id, digest, pdf, read(pdf));
+            repository.setActive(id, false);
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Check local policy wording", ex);
+        } catch (DuplicateKeyException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "PDF already imported", ex);
+        }
+        return get(id);
+    }
+
+    @Transactional
+    public PolicySummary retry(long id) {
+        get(id);
+        if (repository.retry(id) == 0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only failed jobs can retry");
+        return get(id);
+    }
+
+    @Transactional
+    public PolicySummary activate(long id, boolean active) {
+        get(id);
+        repository.lockAndReadKey(id);
+        int updated = repository.setActive(id, active);
         if (updated == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "Only failed jobs can retry and only ready imports can activate");
+                "Only ready imports can activate");
         return get(id);
     }
 }

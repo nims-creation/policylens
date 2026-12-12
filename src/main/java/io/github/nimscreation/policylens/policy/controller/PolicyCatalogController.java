@@ -48,13 +48,19 @@ public class PolicyCatalogController {
         });
     }
 
+    @PostMapping("/{id}/index")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public Mono<PolicySummary> indexExisting(@PathVariable long id) {
+        return blocking(() -> catalog.indexExisting(id));
+    }
+
     @PutMapping("/{id}/active")
     public Mono<PolicySummary> activate(@PathVariable long id, @RequestParam boolean active) {
-        return blocking(() -> catalog.change(id, active));
+        return blocking(() -> catalog.activate(id, active));
     }
 
     @PostMapping("/{id}/retry")
     public Mono<PolicySummary> retry(@PathVariable long id) {
-        return blocking(() -> catalog.change(id, null));
+        return blocking(() -> catalog.retry(id));
     }
 }

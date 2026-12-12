@@ -74,6 +74,11 @@ public class PolicyPageIndexService {
                         points.size())));
     }
 
+    Mono<Void> indexBatch(List<PolicyChunkResponse> chunks) {
+        return embeddingService.embedBatch(chunks)
+                .flatMap(batch -> upsert(batch.stream().map(this::toPoint).toList()));
+    }
+
     private Point toPoint(EmbeddedChunk embedded) {
         PolicyChunkResponse chunk = embedded.chunk();
         Payload payload = new Payload(
