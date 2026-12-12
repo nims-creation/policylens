@@ -297,6 +297,19 @@ Use Postman against the private services. Replace `{id}` with the policy version
 
 Repeat the indexing step for each additional page you intend to search. Creating a policy row alone does not index its contents.
 
+### Compare two insurers on a small indexing budget
+
+Use the private profile and an isolated development database. Keep the HDFC setup above. The [Star Health downloads page](https://www.starhealth.in/downloads/) links to the [Star Comprehensive wording](https://d28c6jni2fmamz.cloudfront.net/Policy_Star_Comprehensive_Insurance_Policy_V_21_3a414ab104.pdf). The pinned PDF has UIN `SHAHLIP26044V092526`. Its cover shifts printed page 8 to PDF page 9. The application preserves the original column order for that exact file by SHA-256.
+
+1. From the repository root run `node dev/policies/prepare-star.mjs` with Node 24. Alternatively append a quoted local path to the downloaded PDF. The script verifies the file before writing it, refuses to overwrite different bytes and leaves it out of Git.
+2. Run [seed_star_comprehensive.sql](dev/sql/seed_star_comprehensive.sql) in the same PostgreSQL database as the API. The row starts inactive. Repeating the seed preserves its state. Avoid uploading the same edition through the dashboard.
+3. Run `node dev/eval/policy-isolation.mjs check` against the running API. This reads both sample pages without embedding calls. The script resolves IDs by UIN and stops on missing or ambiguous editions. Override the default API origin with `POLICYLENS_BASE_URL` if needed.
+4. For live retrieval, confirm the Qdrant collection exists and HDFC page 12 is already indexed. Run `node dev/eval/policy-isolation.mjs index-star` once. This sends only Star page 9 to the embedding provider and writes its vectors. Leave this partial edition inactive. The dashboard's **Index full PDF** launches a separate full job.
+5. Run `node dev/eval/policy-isolation.mjs search` to send the same room-rent question to each policy search endpoint. This uses two query embeddings. Each result must match the selected edition, page, chunk, heading and text. Empty results fail. Stop on quota errors and check provider usage before retrying.
+
+Run `node --test dev/eval/policy-isolation.test.mjs` for offline checks of the verifier. These tests use synthetic hits. A successful live check establishes source consistency only for the returned samples. It does not measure answer accuracy, interpret coverage or validate the entire policy.
+
+
 ## API reference
 
 Private base URL is `http://127.0.0.1:8081`. In the table, `C` stands for `/api/claims/{claimReference}` and `P` for `/api/policy-versions/{policyVersionId}`. Use returned IDs from your own instance. Send JSON unless the row specifies multipart.
