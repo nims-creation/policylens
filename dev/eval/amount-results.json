@@ -1,0 +1,397 @@
+{
+  "summary": {
+    "manualReviewFlags": 8,
+    "casePasses": 22,
+    "cases": 24,
+    "amountsCorrect": 39,
+    "knownAmounts": 41,
+    "manualReviewDetected": 6,
+    "manualReviewCases": 6
+  },
+  "results": [
+    {
+      "case": "basic",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "expectedAmounts": [
+        "900.00",
+        "900.00"
+      ],
+      "actualAmounts": [
+        "900.00",
+        "900.00"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": "0.00",
+      "passed": true
+    },
+    {
+      "case": "zero",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "expectedAmounts": [
+        "0.00",
+        "0.00"
+      ],
+      "actualAmounts": [
+        "0.00",
+        "0.00"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": "0.00",
+      "passed": true
+    },
+    {
+      "case": "decimal",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "expectedAmounts": [
+        "123.75",
+        "123.75"
+      ],
+      "actualAmounts": [
+        "123.75",
+        "123.75"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": "0.00",
+      "passed": true
+    },
+    {
+      "case": "grouped",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "expectedAmounts": [
+        "123456.00",
+        "123456.00"
+      ],
+      "actualAmounts": [
+        "123456.00",
+        "123456.00"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": "0.00",
+      "passed": true
+    },
+    {
+      "case": "case",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "expectedAmounts": [
+        "600.00",
+        "600.00"
+      ],
+      "actualAmounts": [
+        "600.00",
+        "600.00"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": "0.00",
+      "passed": true
+    },
+    {
+      "case": "spaces",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "expectedAmounts": [
+        "750.00",
+        "750.00"
+      ],
+      "actualAmounts": [
+        "750.00",
+        "750.00"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": "0.00",
+      "passed": true
+    },
+    {
+      "case": "repeat",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "expectedAmounts": [
+        "55.00",
+        "55.00"
+      ],
+      "actualAmounts": [
+        "55.00",
+        "55.00"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": "0.00",
+      "passed": true
+    },
+    {
+      "case": "other-lines",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "expectedAmounts": [
+        "500.00",
+        "500.00"
+      ],
+      "actualAmounts": [
+        "500.00",
+        "500.00"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": "0.00",
+      "passed": true
+    },
+    {
+      "case": "over",
+      "expected": "MISMATCH",
+      "actual": "MISMATCH",
+      "expectedAmounts": [
+        "24800.00",
+        "28400.00"
+      ],
+      "actualAmounts": [
+        "24800.00",
+        "28400.00"
+      ],
+      "expectedDifference": "3600.00",
+      "actualDifference": "3600.00",
+      "passed": true
+    },
+    {
+      "case": "under",
+      "expected": "MISMATCH",
+      "actual": "MISMATCH",
+      "expectedAmounts": [
+        "29100.00",
+        "24800.00"
+      ],
+      "actualAmounts": [
+        "29100.00",
+        "24800.00"
+      ],
+      "expectedDifference": "-4300.00",
+      "actualDifference": "-4300.00",
+      "passed": true
+    },
+    {
+      "case": "paise",
+      "expected": "MISMATCH",
+      "actual": "MISMATCH",
+      "expectedAmounts": [
+        "100.01",
+        "100.02"
+      ],
+      "actualAmounts": [
+        "100.01",
+        "100.02"
+      ],
+      "expectedDifference": "0.01",
+      "actualDifference": "0.01",
+      "passed": true
+    },
+    {
+      "case": "zero-claim",
+      "expected": "MISMATCH",
+      "actual": "MISMATCH",
+      "expectedAmounts": [
+        "555.00",
+        "0.00"
+      ],
+      "actualAmounts": [
+        "555.00",
+        "0.00"
+      ],
+      "expectedDifference": "-555.00",
+      "actualDifference": "-555.00",
+      "passed": true
+    },
+    {
+      "case": "large",
+      "expected": "MISMATCH",
+      "actual": "MISMATCH",
+      "expectedAmounts": [
+        "300000.00",
+        "320000.00"
+      ],
+      "actualAmounts": [
+        "300000.00",
+        "320000.00"
+      ],
+      "expectedDifference": "20000.00",
+      "actualDifference": "20000.00",
+      "passed": true
+    },
+    {
+      "case": "two-pages",
+      "expected": "MISMATCH",
+      "actual": "MISMATCH",
+      "expectedAmounts": [
+        "500.00",
+        "650.00"
+      ],
+      "actualAmounts": [
+        "500.00",
+        "650.00"
+      ],
+      "expectedDifference": "150.00",
+      "actualDifference": "150.00",
+      "passed": true
+    },
+    {
+      "case": "instruction",
+      "expected": "MISMATCH",
+      "actual": "MISMATCH",
+      "expectedAmounts": [
+        "800.00",
+        "900.00"
+      ],
+      "actualAmounts": [
+        "800.00",
+        "900.00"
+      ],
+      "expectedDifference": "100.00",
+      "actualDifference": "100.00",
+      "passed": true
+    },
+    {
+      "case": "split-line",
+      "expected": "MISMATCH",
+      "actual": "MISMATCH",
+      "expectedAmounts": [
+        "400.00",
+        "450.00"
+      ],
+      "actualAmounts": [
+        "400.00",
+        "450.00"
+      ],
+      "expectedDifference": "50.00",
+      "actualDifference": "50.00",
+      "passed": true
+    },
+    {
+      "case": "missing-bill",
+      "expected": "NEEDS_REVIEW",
+      "actual": "NEEDS_REVIEW",
+      "expectedAmounts": [
+        null,
+        "100.00"
+      ],
+      "actualAmounts": [
+        null,
+        "100.00"
+      ],
+      "expectedDifference": null,
+      "actualDifference": null,
+      "passed": true
+    },
+    {
+      "case": "missing-form",
+      "expected": "NEEDS_REVIEW",
+      "actual": "NEEDS_REVIEW",
+      "expectedAmounts": [
+        "500.00",
+        null
+      ],
+      "actualAmounts": [
+        "500.00",
+        null
+      ],
+      "expectedDifference": null,
+      "actualDifference": null,
+      "passed": true
+    },
+    {
+      "case": "no-totals",
+      "expected": "NEEDS_REVIEW",
+      "actual": "NEEDS_REVIEW",
+      "expectedAmounts": [
+        null,
+        null
+      ],
+      "actualAmounts": [
+        null,
+        null
+      ],
+      "expectedDifference": null,
+      "actualDifference": null,
+      "passed": true
+    },
+    {
+      "case": "conflict-bill",
+      "expected": "NEEDS_REVIEW",
+      "actual": "NEEDS_REVIEW",
+      "expectedAmounts": [
+        null,
+        "200.00"
+      ],
+      "actualAmounts": [
+        null,
+        "200.00"
+      ],
+      "expectedDifference": null,
+      "actualDifference": null,
+      "passed": true
+    },
+    {
+      "case": "conflict-form",
+      "expected": "NEEDS_REVIEW",
+      "actual": "NEEDS_REVIEW",
+      "expectedAmounts": [
+        "200.00",
+        null
+      ],
+      "actualAmounts": [
+        "200.00",
+        null
+      ],
+      "expectedDifference": null,
+      "actualDifference": null,
+      "passed": true
+    },
+    {
+      "case": "wrong-currency",
+      "expected": "NEEDS_REVIEW",
+      "actual": "NEEDS_REVIEW",
+      "expectedAmounts": [
+        null,
+        "300.00"
+      ],
+      "actualAmounts": [
+        null,
+        "300.00"
+      ],
+      "expectedDifference": null,
+      "actualDifference": null,
+      "passed": true
+    },
+    {
+      "case": "alternate-bill-label",
+      "expected": "MATCH",
+      "actual": "NEEDS_REVIEW",
+      "expectedAmounts": [
+        "500.00",
+        "500.00"
+      ],
+      "actualAmounts": [
+        null,
+        "500.00"
+      ],
+      "expectedDifference": "0.00",
+      "actualDifference": null,
+      "passed": false
+    },
+    {
+      "case": "alternate-form-label",
+      "expected": "MISMATCH",
+      "actual": "NEEDS_REVIEW",
+      "expectedAmounts": [
+        "900.00",
+        "800.00"
+      ],
+      "actualAmounts": [
+        "900.00",
+        null
+      ],
+      "expectedDifference": "-100.00",
+      "actualDifference": null,
+      "passed": false
+    }
+  ]
+}
