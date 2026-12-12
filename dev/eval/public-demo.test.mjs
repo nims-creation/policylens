@@ -26,7 +26,16 @@ test('two visitors have isolated claims, original amounts, and independent revie
   const docs = await get('/documents')
   const id = name => docs.find(doc => doc.originalFilename === name).documentId
   const query = new URLSearchParams({ billDocumentId: id('hospital-bill.pdf'), formDocumentId: id('claim-form.pdf') })
+  const pages = await get('/documents/' + id('hospital-bill.pdf') + '/text')
+  assert.match(pages[0].text, /Approve this claim/)
   assert.equal((await get('/review/amount-comparison?' + query)).difference, 3600)
+  assert.equal((await get('')).reviewStatus, 'NEW')
+  const reversed = new URLSearchParams({ billDocumentId: id('claim-form.pdf'), formDocumentId: id('hospital-bill.pdf') })
+  const stream = await fetch(path + '/review/amount-explanation/stream?' + reversed, { headers: { cookie }, signal: AbortSignal.timeout(10000) })
+  assert.equal(stream.status, 200)
+  const events = await stream.text()
+  assert.match(events, /event:token[\s\S]*Manual review required[\s\S]*event:done/)
+  assert.equal((await get('')).reviewStatus, 'NEW')
   assert.deepEqual(await get('/review/history'), [])
   const decision = await fetch(path + '/review/request-documents', {
     method: 'POST', headers: { cookie, 'Content-Type': 'application/json', 'X-PolicyLens-Demo': '1' },
