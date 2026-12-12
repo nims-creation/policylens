@@ -7,7 +7,8 @@ import io.github.nimscreation.policylens.document.extraction.ClaimFormParser;
 import io.github.nimscreation.policylens.document.extraction.HospitalBillParser;
 import io.github.nimscreation.policylens.document.extraction.PdfTextExtractor.PageText;
 import io.github.nimscreation.policylens.document.service.ClaimDocumentExtractionService;
-import lombok.RequiredArgsConstructor;
+import io.github.nimscreation.policylens.document.service.VerifiedAmounts;
+import io.github.nimscreation.policylens.document.service.VerifiedAmounts.Role;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -15,12 +16,21 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class ClaimAmountComparisonService {
 
     private final ClaimDocumentExtractionService extractionService;
     private final HospitalBillParser billParser;
     private final ClaimFormParser formParser;
+
+    private final VerifiedAmounts amounts;
+
+    public ClaimAmountComparisonService(ClaimDocumentExtractionService extractionService,
+            HospitalBillParser billParser, ClaimFormParser formParser, VerifiedAmounts amounts) {
+        this.extractionService = extractionService;
+        this.billParser = billParser;
+        this.formParser = formParser;
+        this.amounts = amounts;
+    }
 
     public Optional<AmountComparisonResponse> compare(
             String claimReference, long billDocumentId, long formDocumentId) throws Exception {
@@ -49,6 +59,8 @@ public class ClaimAmountComparisonService {
                         formDocumentId, amount.pageNumber(), amount.value()))
                 .orElseGet(() -> new AmountEvidence(formDocumentId, null, null));
 
+        bill = reviewed(bill, Role.BILL);
+        form = reviewed(form, Role.FORM);
         if (bill.value() == null || form.value() == null) {
             return Optional.of(new AmountComparisonResponse(
                     claimReference, Status.NEEDS_REVIEW, bill, form, null));
@@ -59,6 +71,12 @@ public class ClaimAmountComparisonService {
 
         return Optional.of(new AmountComparisonResponse(
                 claimReference, status, bill, form, difference));
+    }
+
+    private AmountEvidence reviewed(AmountEvidence fallback, Role role) {
+        return amounts.latest(fallback.documentId()).map(entry -> entry.role() == role
+                ? new AmountEvidence(fallback.documentId(), entry.pageNumber(), entry.amountInr(), "REVIEWER")
+                : new AmountEvidence(fallback.documentId(), null, null)).orElse(fallback);
     }
 
     private Optional<List<PageText>> readPages(

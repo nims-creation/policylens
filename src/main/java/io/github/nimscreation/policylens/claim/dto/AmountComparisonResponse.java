@@ -18,7 +18,11 @@ public record AmountComparisonResponse(
     public record AmountEvidence(
             long documentId,
             Integer pageNumber,
-            BigDecimal value
+            BigDecimal value,
+            String source
     ) {
+        public AmountEvidence(long documentId, Integer pageNumber, BigDecimal value) {
+            this(documentId, pageNumber, value, value == null ? "UNREADABLE" : "PDF_TEXT");
+        }
     }
 }

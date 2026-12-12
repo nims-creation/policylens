@@ -54,4 +54,24 @@ class DocumentScanServiceTest {
         assertEquals(502, assertThrows(ResponseStatusException.class, () -> service.scan("demo",1,1)).getStatusCode().value());
         assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.scan("demo",1,3)).getStatusCode().value());
     }
+
+    @Test
+    void blankPageFallsBackAndFlagsConflictingCharges() throws Exception {
+        var output = scanner("""
+                {"amountInr":13500,"billNumber":"HB-01","lineAmounts":[8000,3500,1000]}
+                """).scan("demo", 1, 1, VerifiedAmounts.Role.BILL);
+        assertEquals("GEMINI", output.source());
+        assertEquals("MISMATCH", output.sumCheck());
+    }
+
+    @Test
+    void validatesPaiseAndRequiresEvidence() {
+        assertTrue(VerifiedAmounts.valid(new BigDecimal("28.40")));
+        assertFalse(VerifiedAmounts.valid(new BigDecimal("0.001")));
+        assertFalse(VerifiedAmounts.valid(BigDecimal.ZERO));
+        assertFalse(VerifiedAmounts.valid(null));
+        assertEquals("MATCH", new DocumentScanService.Reading("A1", new BigDecimal("23"),
+                List.of(BigDecimal.TEN, new BigDecimal("13.00"))).sumCheck());
+        assertEquals("NOT_CHECKED", new DocumentScanService.Reading(null, null, null).sumCheck());
+    }
 }
