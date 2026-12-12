@@ -69,3 +69,23 @@ A local run of the digital group on the V6 schema matched both fields on 50/50 s
 all via PDF_TEXT. This measures one template, not handwriting recognition or live AI performance.
 For real penmanship, collect consented fictional bills from different writers, independently label
 each sample twice, settle disagreements and evaluate unseen writers separately from script samples.
+
+## Evidence checks without a judge
+
+Run `node --test dev/eval/evidence.test.mjs dev/eval/policy-rubric.test.mjs` offline.
+For live checks use Node 24 from the repo root, a private backend at http://127.0.0.1:8081
+(or POLICYLENS_BASE_URL), and a synthetic claim linked to indexed Optima Secure HDFHLIP26058V082526 page 12.
+
+- Replace CLAIM_REFERENCE in `node dev/eval/evidence.mjs CLAIM_REFERENCE` for two smoke questions.
+- Append `full` to run all ten. This sends seven search and ten answer requests sequentially.
+  The backend uses Gemini and Qdrant. No additional key or judge calls are required.
+  Five-second pauses reduce bursts but cannot guarantee free-tier availability.
+- A failed request stops the run. Keep only complete reports. Exit code 1 also flags failed checks.
+
+Seven answerable questions each have one expected section. Recall@3 checks exact chunk identity
+in a separate search request after reranking. Citation pass requires the expected passage and
+all returned citations to match the source chunks on page 12. This scoped check may reject valid
+citations from other pages. The three negative questions require the backend's exact refusal
+message, status and empty citations. Latencies are client-side nearest-rank milliseconds by endpoint.
+Smoke results and these small page-specific checks cannot establish general QA accuracy,
+semantic faithfulness or production latency. Record the indexed corpus and commit with any results.
