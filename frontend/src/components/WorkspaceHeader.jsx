@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { CircleHelp, FileSearch, Files, BookOpenCheck, ClipboardCheck, X, ShieldCheck, Activity } from 'lucide-react'
 
 const steps = [
@@ -30,16 +30,51 @@ export function WorkspaceHeader({ publicDemo }) {
 }
 
 export function GlassFolder() {
+  const artwork = useRef(null)
+
+  useEffect(() => {
+    const scene = artwork.current
+    const panel = scene.closest('.intake')
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference) and (any-hover: hover)')
+
+    function tilt(event) {
+      if (!motion.matches || event.pointerType !== 'mouse') return
+      const bounds = panel.getBoundingClientRect()
+      const x = (event.clientX - bounds.left) / bounds.width - 0.5
+      const y = (event.clientY - bounds.top) / bounds.height - 0.5
+      scene.style.setProperty('--turn', `${x * 22}deg`)
+      scene.style.setProperty('--pitch', `${-y * 16}deg`)
+      scene.style.setProperty('--glint', `${50 + x * 85}%`)
+    }
+
+    function reset() {
+      for (const name of ['--turn', '--pitch', '--glint']) scene.style.removeProperty(name)
+    }
+
+    panel.addEventListener('pointermove', tilt)
+    panel.addEventListener('pointerleave', reset)
+    panel.addEventListener('pointercancel', reset)
+    motion.addEventListener('change', reset)
+    return () => {
+      panel.removeEventListener('pointermove', tilt)
+      panel.removeEventListener('pointerleave', reset)
+      panel.removeEventListener('pointercancel', reset)
+      motion.removeEventListener('change', reset)
+    }
+  }, [])
+
   return (
-    <div className="illustration" aria-hidden="true">
+    <div ref={artwork} className="illustration" aria-hidden="true">
       <div className="orbit" />
-      <div className="folder">
-        <div className="folder-back" />
-        <div className="sheet rear" />
-        <div className="sheet"><Activity size={46} /><i /><i /><i /></div>
-        <div className="folder-front"><span>+</span></div>
+      <div className="folder-scene">
+        <div className="folder">
+          <div className="folder-back" />
+          <div className="sheet rear" />
+          <div className="sheet"><Activity size={46} /><i /><i /><i /></div>
+          <div className="folder-front"><span>+</span></div>
+        </div>
+        <div className="seal"><ShieldCheck size={52} strokeWidth={1.6} /></div>
       </div>
-      <div className="seal"><ShieldCheck size={52} strokeWidth={1.6} /></div>
     </div>
   )
 }

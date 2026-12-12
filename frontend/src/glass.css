@@ -169,3 +169,59 @@ label, .field { gap: 7px; font-size: 14px; min-width: 0; }
   [aria-label="Amount comparison"] legend { margin-bottom: 10px; }
   [aria-label="Amount comparison"] button { grid-column: 1 / -1; }
 }
+
+/* The orbit stays fixed while the file and shield move at different depths. */
+.illustration { perspective: 940px; pointer-events: none; }
+.folder-scene {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--pitch, 4deg)) rotateY(var(--turn, -7deg));
+}
+.folder-front {
+  box-shadow: inset 4px 5px 12px #ffffff80, inset -5px -7px 9px #414ab943,
+    0 3px 0 #939ced, 0 6px 0 #6877d5, 0 10px 18px #3649bd45;
+}
+.folder-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 37%, #ffffff47 47%, #ffffff08 54%, transparent 65%);
+  background-size: 220% 100%;
+  background-position: var(--glint, 65%) center;
+}
+.folder-front span { text-shadow: 0 2px 1px #8192e5, 0 5px 8px #3f50b84a; }
+.seal {
+  transform: translateZ(54px) rotate(10deg);
+  box-shadow: inset 1px 2px 9px #fff, 0 3px 0 #8bcde9, 0 6px 0 #75b3db, 0 17px 26px #244b9c40;
+}
+.seal svg { filter: drop-shadow(0 2px 1px #ffffff90); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .folder-scene { transition: transform 340ms ease-out; }
+  .folder-front::after { transition: background-position 420ms ease-out; }
+  .folder { animation: folder-arrive 850ms ease-out; }
+  .seal { animation: seal-arrive 1s ease-out; }
+  @keyframes folder-arrive {
+    from { translate: 0 12px; rotate: -4deg; }
+    to { translate: 0 0; rotate: 0deg; }
+  }
+  @keyframes seal-arrive {
+    from { translate: -12px 14px; scale: .88; }
+    to { translate: 0 0; scale: 1; }
+  }
+}
+@media screen and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .workspace .panel, .steps .step > svg, .intake form button {
+    transition: translate 220ms ease, box-shadow 220ms ease;
+  }
+  .workspace .panel:hover {
+    translate: 0 -2px;
+    box-shadow: 0 18px 42px #35428921, inset 0 1px 1px white;
+  }
+  .steps .step:hover > svg, .intake form button:enabled:hover {
+    translate: 0 -3px;
+    box-shadow: 0 8px 16px #34439b30;
+  }
+  .intake form button:enabled:active { translate: 0 1px; }
+}
