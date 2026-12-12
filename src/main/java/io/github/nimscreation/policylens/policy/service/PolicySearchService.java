@@ -1,6 +1,8 @@
 package io.github.nimscreation.policylens.policy.service;
 
 import io.github.nimscreation.policylens.policy.dto.PolicySearchHit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -12,6 +14,8 @@ import java.util.Map;
 
 @Service
 public class PolicySearchService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(PolicySearchService.class);
 
     private static final String QUERY_PATH =
             "/collections/policy_chunks_v1/points/query";
@@ -30,8 +34,29 @@ public class PolicySearchService {
 
     public Mono<List<PolicySearchHit>> search(long policyVersionId, String question) {
         return embeddingService.embedQuestion(question)
-                .flatMap(vector -> queryQdrant(policyVersionId, vector))
+                .doOnError(error -> logFailure("gemini-embedding", error))
+                .flatMap(vector -> queryQdrant(policyVersionId, vector)
+                        .doOnError(error -> logFailure("qdrant-query", error)))
                 .map(candidates -> PolicyReranker.rank(question, candidates));
+    }
+
+    private static void logFailure(String operation, Throwable error) {
+        LOG.warn("Policy retrieval failed operation={} category={}", operation, failureCategory(error));
+    }
+
+    static String failureCategory(Throwable error) {
+        String category = error.getClass().getSimpleName();
+        Throwable cause = error;
+        for (int depth = 0; depth < 12 && cause != null; depth++, cause = cause.getCause()) {
+            if (cause instanceof org.springframework.web.reactive.function.client.WebClientResponseException http)
+                return "http-" + http.getStatusCode().value();
+            if (cause instanceof java.net.UnknownHostException) return "dns";
+            if (cause instanceof javax.net.ssl.SSLException) return "tls";
+            if (cause instanceof java.net.SocketTimeoutException || cause instanceof java.util.concurrent.TimeoutException)
+                return "timeout";
+            category = cause.getClass().getSimpleName();
+        }
+        return category;
     }
 
     private Mono<List<PolicySearchHit>> queryQdrant(
