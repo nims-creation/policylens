@@ -38,7 +38,12 @@ public class PolicyCatalog {
         return text;
     }
 
-    private static String[] read(byte[] bytes) {
+    // This exact Star edition stores columns in reading order. Sorting by Y mixes them.
+    static boolean sortByPosition(String sha256) {
+        return !"b1dbe8fb78646f75566d47c32b7ebfa27c4071941c8f548224c461ee35a8021f".equals(sha256);
+    }
+
+    private static String[] read(byte[] bytes, String digest) {
         if (bytes.length == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Empty PDF");
         if (bytes.length > 10485760)
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Expected PDF up to 10 MiB");
@@ -48,7 +53,7 @@ public class PolicyCatalog {
                 throw new IOException("Unsupported PDF");
             String[] pages = new String[count];
             var stripper = new PDFTextStripper();
-            stripper.setSortByPosition(true);
+            stripper.setSortByPosition(sortByPosition(digest));
             long chars = 0;
             for (int i = 0; i < count; i++) {
                 stripper.setStartPage(i + 1);
@@ -72,7 +77,7 @@ public class PolicyCatalog {
         String product = field(productName);
         String version = field(versionReference);
         String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pdf));
-        String[] pages = read(pdf);
+        String[] pages = read(pdf, digest);
         Long id = repository.insert(insurer, product, version, digest);
         if (id == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "Duplicate edition");
         try {
@@ -92,7 +97,7 @@ public class PolicyCatalog {
         try {
             byte[] pdf = PolicyPageService.readSource(key);
             String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pdf));
-            repository.queue(id, digest, pdf, read(pdf));
+            repository.queue(id, digest, pdf, read(pdf, digest));
             repository.setActive(id, false);
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Check local policy wording", ex);

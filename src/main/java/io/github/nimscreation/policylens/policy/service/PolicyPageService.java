@@ -11,6 +11,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 @Service
 public class PolicyPageService {
@@ -46,7 +49,14 @@ public class PolicyPageService {
                             pageNumber, rs.getString(1)), pageNumber, policyVersionId, pageNumber)
                     .stream().findFirst();
         }
-        var pages = pdfTextExtractor.extract(readSource(policy.getDocumentKey()));
+        byte[] source = readSource(policy.getDocumentKey());
+        String digest;
+        try {
+            digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(source));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
+        var pages = pdfTextExtractor.extract(source, PolicyCatalog.sortByPosition(digest));
         if (pageNumber > pages.size()) {
             return Optional.empty();
         }

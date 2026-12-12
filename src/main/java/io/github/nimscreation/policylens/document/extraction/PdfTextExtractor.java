@@ -13,13 +13,17 @@ import java.util.List;
 public class PdfTextExtractor {
 
     public List<PageText> extract(byte[] pdfBytes) throws IOException {
+        return extract(pdfBytes, true);
+    }
+
+    public List<PageText> extract(byte[] pdfBytes, boolean sortByPosition) throws IOException {
         if (pdfBytes == null || pdfBytes.length == 0) {
             throw new IllegalArgumentException("PDF content is required");
         }
 
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {
             PDFTextStripper stripper = new PDFTextStripper();
-            stripper.setSortByPosition(true);
+            stripper.setSortByPosition(sortByPosition);
 
             int pageCount = document.getNumberOfPages();
             List<PageText> pages = new ArrayList<>(pageCount);
