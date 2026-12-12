@@ -45,3 +45,17 @@ The Node checks use Node 24 and the project root as their working directory. Set
 ## Evaluation results
 
 The deterministic PDF comparison workflow extracted 39 of 41 known INR amounts exactly across 24 synthetic claim pairs. It passed 22 complete cases and flagged all six review-required cases, with two additional referrals. See the [benchmark, failure analysis and policy QA grading rubric](dev/eval/README.md).
+
+### Handwritten bills and photos
+
+In private mode upload a PDF, JPG or PNG (10 MB, photos up to 16 MP). Open **Read scanned page with Gemini**,
+select the document role and page, then use **Extract fields**. For role-aware requests the scanner tries
+PDF text first. Missing fields trigger Gemini for that page. A photo is sent as the original file, including
+any embedded metadata. Use synthetic data and remove location metadata first. You can also skip extraction
+and enter the values manually. The public demo disables uploads and corrections.
+
+Check the source even if the line sum matches. NOT_CHECKED means there was no usable breakdown.
+A reviewer can correct and save the amount, then rerun Compare amounts. Flyway V6 keeps previous entries.
+The latest reviewer entry takes precedence for its document role. This never finalizes a claim.
+Reviewer IDs are self-reported in this prototype. Keep the private API isolated.
+See the [evaluation instructions](dev/eval/README.md#photo-and-handwriting-evaluation).

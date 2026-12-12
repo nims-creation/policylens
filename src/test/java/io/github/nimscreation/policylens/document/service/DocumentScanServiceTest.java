@@ -74,4 +74,29 @@ class DocumentScanServiceTest {
                 List.of(BigDecimal.TEN, new BigDecimal("13.00"))).sumCheck());
         assertEquals("NOT_CHECKED", new DocumentScanService.Reading(null, null, null).sumCheck());
     }
+
+    @Test
+    void attachesPhotoOnceAndPreservesAbstention() throws Exception {
+        var out = new ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8, 8,
+                java.awt.image.BufferedImage.TYPE_INT_RGB), "jpg", out);
+        var bytes = out.toByteArray();
+        var storage = mock(ClaimDocumentContentService.class);
+        when(storage.findContent("demo", 2L)).thenReturn(Optional.of(
+                new ClaimDocumentContentService.DocumentContent("bill.jpg", bytes.length,
+                        () -> new ByteArrayInputStream(bytes))));
+        ChatModel model = prompt -> {
+            var media = prompt.getUserMessage().getMedia();
+            assertEquals(1, media.size());
+            assertEquals("image/jpeg", media.getFirst().getMimeType().toString());
+            assertArrayEquals(bytes, media.getFirst().getDataAsByteArray());
+            return new ChatResponse(List.of(new Generation(new AssistantMessage("""
+                    {"billNumber":null,"amountInr":null,"lineAmounts":[]}
+                    """))));
+        };
+        var scanner = new DocumentScanService(storage, ChatClient.builder(model));
+        assertEquals(List.of("billNumber", "amountInr"),
+                scanner.scan("demo", 2, 1, VerifiedAmounts.Role.BILL).missingFields());
+        assertThrows(ResponseStatusException.class, () -> scanner.scan("demo", 2, 2));
+    }
 }

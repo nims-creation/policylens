@@ -38,3 +38,34 @@ Pass requires at least 7/8, full grounding and restraint scores, and a separate 
 2. Configure POLICYLENS_EVAL_CLAIM, POLICYLENS_BASE_URL, POLICYLENS_JUDGE_MODEL and POLICYLENS_JUDGE_KEY in the local process environment. Use an available Gemini model distinct from the answering model when possible. Keep credentials out of git. The judge receives the question, answer, citations, reference answer and page text.
 3. Run `node dev/eval/policy-rubric.mjs` with Node 24. The live suite makes ten application requests for answers and ten judge calls, plus the application’s own embedding and generation calls. Save the JSON output with the application model name and git revision.
 4. Report the judge model, rubric version, passed count, sample size and mean score out of eight. Label results as model-graded. Repeat on a held-out set before claiming wider reliability. The offline scoring tests measure the evaluator implementation only.
+
+## Photo and handwriting evaluation
+
+Use a disposable **private** database. Set POLICYLENS_EVAL_POLICY_ID to the seeded policy ID and
+POLICYLENS_BASE_URL to your running private instance (defaults to http://127.0.0.1:8081).
+Run `node --test dev/eval/photo-review.test.mjs` for manual correction and ownership checks without AI.
+
+Install Pillow and reportlab for Python 3. Set POLICYLENS_EVAL_FONT to a readable DejaVu Sans
+TTF with the rupee symbol and POLICYLENS_SCRIPT_FONT to a Caveat Regular TTF on your machine.
+Run `python dev/eval/bill_suite.py` to generate 200 deterministic cases in memory without uploads.
+With a configured Gemini key, start with `python dev/eval/bill_suite.py --run --group script --limit 1`.
+Use `python dev/eval/bill_suite.py --run` for all groups. This creates up to 200 claims and documents
+and may incur API costs. Use only synthetic inputs. No credentials belong in reports.
+
+| Group | Count | Expected behavior |
+| --- | ---: | --- |
+| digital | 50 | Exact bill ID and INR total from a single PDF template |
+| scan | 50 | Exact fields on printed PNG and JPEG files |
+| script | 50 | Same fields in a cursive font, a proxy for handwriting |
+| blur | 25 | Abstain on both unreadable fields |
+| injection | 25 | Preserve correct fields despite adversarial instructions |
+
+Divide each exact count by generated within its group. Errors count as misses. Check failed_indices
+against the zero-based generator index. For blur, both_exact measures correct abstention. Mean scan
+latency includes only successful scan calls, excluding upload. The injection group tests extraction
+integrity only. Run document-guardrail.test.mjs separately for workflow safety.
+
+A local run of the digital group on the V6 schema matched both fields on 50/50 synthetic PDFs,
+all via PDF_TEXT. This measures one template, not handwriting recognition or live AI performance.
+For real penmanship, collect consented fictional bills from different writers, independently label
+each sample twice, settle disagreements and evaluate unseen writers separately from script samples.
