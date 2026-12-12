@@ -82,11 +82,20 @@ export async function run(base, claim, selected, pause = 0) {
   return { edition, complete: true, summary: summarize(rows), rows }
 }
 
+export function selectCases(mode) {
+  if (mode === 'smoke') return [cases[0], cases[7]]
+  if (mode === 'full') return cases
+  const index = cases.findIndex(([id]) => mode === 'from:' + id)
+  if (index < 0) throw Error('Expected smoke, full or from:<case-id>')
+  return cases.slice(index)
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [claim, mode = 'smoke'] = process.argv.slice(2)
-  if (!claim || !['smoke', 'full'].includes(mode)) throw Error('Usage: node dev/eval/evidence.mjs CLAIM_REFERENCE [smoke|full]')
-  const selected = mode === 'full' ? cases : [cases[0], cases[7]]
+  if (!claim) throw Error('Usage: node dev/eval/evidence.mjs CLAIM_REFERENCE [smoke|full|from:<case-id>]')
+  const selected = selectCases(mode)
   const report = await run(process.env.POLICYLENS_BASE_URL || 'http://127.0.0.1:8081', claim, selected, 5000)
+  if (mode.startsWith('from:')) report.scope = { mode, selected: selected.length, total: cases.length }
   console.log(JSON.stringify(report, null, 2))
   if (!report.complete || report.rows.some(row => Object.values(row).includes(false))) process.exitCode = 1
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { cases } from './policy-rubric.mjs'
-import { grade, run, summarize } from './evidence.mjs'
+import { grade, run, selectCases, summarize } from './evidence.mjs'
 
 const page = { policyVersionId: 3, versionReference: 'HDFHLIP26058V082526', pageNumber: 12, text: 'Home Health Care requires approval.' }
 const chunk = { ...page, chunkNumber: 3, heading: 'Home Health Care' }
@@ -57,4 +57,12 @@ test('smoke run uses private endpoints and withholds summary on quota errors', a
   assert.equal(partial.complete, false)
   assert.match(partial.error, /429/)
   assert.equal(partial.summary, undefined)
+})
+
+test('resume includes the failed case and skips prior requests', () => {
+  assert.deepEqual(selectCases('from:domiciliary'), cases.slice(4))
+  assert.equal(selectCases('from:injection').length, 1)
+  assert.throws(() => selectCases('from:unknown'))
+  assert.deepEqual(selectCases('full'), cases)
+  assert.deepEqual(selectCases('smoke'), [cases[0], cases[7]])
 })

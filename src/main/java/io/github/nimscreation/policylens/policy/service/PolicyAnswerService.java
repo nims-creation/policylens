@@ -7,6 +7,10 @@ import io.github.nimscreation.policylens.policy.dto.PolicyAnswerResponse;
 import io.github.nimscreation.policylens.policy.dto.PolicyAnswerResponse.Citation;
 import io.github.nimscreation.policylens.policy.dto.PolicyAnswerResponse.Status;
 import io.github.nimscreation.policylens.policy.dto.PolicySearchHit;
+import com.google.genai.errors.ApiException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -19,6 +23,26 @@ import java.util.Set;
 
 @Service
 public class PolicyAnswerService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(PolicyAnswerService.class);
+
+    // Provider messages can contain sensitive text. Log only the stage, type and status.
+    static String failureCategory(Throwable error) {
+        Throwable cause = error;
+        for (int depth = 0; depth < 12 && cause != null; depth++, cause = cause.getCause()) {
+            if (cause instanceof ApiException api) return "genai-http-" + api.code();
+            if (cause instanceof WebClientResponseException http) return "http-" + http.getStatusCode().value();
+            if (cause instanceof JsonProcessingException) return "json-processing";
+            if (cause instanceof IllegalStateException) {
+                String message = cause.getMessage();
+                if ("Gemini returned an empty policy answer".equals(message)) return "empty-answer";
+                if ("Policy answer is missing its sources array".equals(message)) return "missing-sources";
+                if ("Invalid policy answer or missing citations".equals(message)) return "invalid-answer";
+                if ("Policy answer cited an unknown passage".equals(message)) return "invalid-citation";
+            }
+        }
+        return error.getClass().getSimpleName();
+    }
 
     private static final String INSTRUCTIONS = """
             Answer the reviewer's question using only the supplied policy passages.
@@ -49,6 +73,7 @@ public class PolicyAnswerService {
 
     public Mono<PolicyAnswerResponse> answer(long policyVersionId, String question) {
         return searchService.search(policyVersionId, question)
+                .doOnError(e -> LOG.warn("Policy answer failed stage=retrieval category={}", failureCategory(e)))
                 .flatMap(hits -> {
                     if (hits.isEmpty()) {
                         return Mono.just(insufficientEvidence());
@@ -56,7 +81,8 @@ public class PolicyAnswerService {
 
                     return Mono.fromCallable(() -> generateAnswer(question, hits))
                             .subscribeOn(Schedulers.boundedElastic())
-                            .timeout(Duration.ofSeconds(45));
+                            .timeout(Duration.ofSeconds(45))
+                            .doOnError(e -> LOG.warn("Policy answer failed stage=generation category={}", failureCategory(e)));
                 });
     }
 

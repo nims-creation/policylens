@@ -89,3 +89,7 @@ citations from other pages. The three negative questions require the backend's e
 message, status and empty citations. Latencies are client-side nearest-rank milliseconds by endpoint.
 Smoke results and these small page-specific checks cannot establish general QA accuracy,
 semantic faithfulness or production latency. Record the indexed corpus and commit with any results.
+
+### Resume after an interrupted run
+
+Use `node dev/eval/evidence.mjs CLAIM_REFERENCE from:domiciliary` to retry that case and the following five. Substitute the exact stoppedAt ID for other failures. The summary covers only the selected suffix. Keep the original report and record failures separately. If HTTP 502 repeats, look for `Policy answer failed` in the backend console. Check upstream limits before retrying a 429.
