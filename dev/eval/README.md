@@ -93,3 +93,14 @@ semantic faithfulness or production latency. Record the indexed corpus and commi
 ### Resume after an interrupted run
 
 Use `node dev/eval/evidence.mjs CLAIM_REFERENCE from:domiciliary` to retry that case and the following five. Substitute the exact stoppedAt ID for other failures. The summary covers only the selected suffix. Keep the original report and record failures separately. If HTTP 502 repeats, look for `Policy answer failed` in the backend console. Check upstream limits before retrying a 429.
+
+### Local Qwen judge and optional Gemini comparison
+
+Use synthetic cases only. Install Ollama and pull `qwen3:4b-instruct`. Run these commands from the repository root with Node 24.
+
+1. `node dev/eval/judge.mjs probe` sends two synthetic controls directly to local Ollama. Inspect both reasons. A false result means the judge failed calibration. This step requires neither Spring nor Gemini. Run `ollama ps` during generation to inspect CPU/GPU placement.
+2. With the private application and indexed HDFC page 12 running, use `node dev/eval/judge.mjs local CLAIM_REFERENCE smoke run1`. Replace CLAIM_REFERENCE with a synthetic HDFC claim. The application still uses Gemini for retrieval and answers. The judge runs locally.
+3. Replace `smoke` with `full` for all ten cases. Repeat the same command after a failure. Only completed answers and grades are cached. Use a fresh run ID after backend, model, prompt or index changes. Avoid concurrent writers to the same run.
+4. Optional `both` mode adds the existing Gemini judge and sends the sample, answer and policy page to Google. Set POLICYLENS_JUDGE_MODEL and POLICYLENS_JUDGE_KEY first. Keep the same run ID to compare judges on identical cached answers.
+
+Reports and raw answer checkpoints stay under `dev/eval/.judge-cache/RUN_ID/`, ignored by Git. Delete them when finished. Inspect the per-case grades, especially disagreements. The four criteria and evidence gate above apply to both judges. A cached rerun is not an independent experiment. Earlier evidence-only reports lack answer text and cannot serve as checkpoints.

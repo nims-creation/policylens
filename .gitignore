@@ -36,3 +36,5 @@ build/
 
 # Downloaded insurer wording (see dev/policies)
 /policies/star-health/
+
+/dev/eval/.judge-cache/
