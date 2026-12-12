@@ -4,8 +4,7 @@ import io.github.nimscreation.policylens.claim.dto.ClaimResponse;
 import io.github.nimscreation.policylens.claim.dto.CreateClaimRequest;
 import io.github.nimscreation.policylens.claim.entity.Claim;
 import io.github.nimscreation.policylens.claim.repository.ClaimRepository;
-import io.github.nimscreation.policylens.policy.repository.PolicyVersionRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,11 +12,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class ClaimService {
 
     private final ClaimRepository claimRepository;
-    private final PolicyVersionRepository policyVersionRepository;
+    private final JdbcTemplate db;
+
+    public ClaimService(ClaimRepository claimRepository, JdbcTemplate db) {
+        this.claimRepository = claimRepository;
+        this.db = db;
+    }
 
     @Transactional
     public ClaimResponse createClaim(CreateClaimRequest request) {
@@ -31,8 +34,9 @@ public class ClaimService {
             throw new IllegalArgumentException("Policy version ID must be positive");
         }
 
-        if (!policyVersionRepository.existsById(policyVersionId)) {
-            throw new IllegalArgumentException("Unknown policy version ID: " + policyVersionId);
+        if (db.queryForList("SELECT id FROM policy_versions WHERE id=? AND active FOR SHARE",
+                Long.class, policyVersionId).isEmpty()) {
+            throw new IllegalArgumentException("Unknown or inactive policy version ID: " + policyVersionId);
         }
 
         String claimReference = "CL-" + UUID.randomUUID();

@@ -1,0 +1,93 @@
+package io.github.nimscreation.policylens.policy.service;
+
+import io.github.nimscreation.policylens.policy.dto.PolicySummary;
+import io.github.nimscreation.policylens.policy.repository.PolicyCatalogRepository;
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.List;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class PolicyCatalog {
+    private final PolicyCatalogRepository repository;
+
+    public PolicyCatalog(PolicyCatalogRepository repository) {
+        this.repository = repository;
+    }
+
+    public List<PolicySummary> list() {
+        return repository.list(null);
+    }
+
+    public PolicySummary get(long id) {
+        return repository.list(id).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown edition"));
+    }
+
+    private static String field(String value) {
+        String text = value.strip().replaceAll("\\s+", " ");
+        if (text.isEmpty() || text.length() > 255 || text.indexOf(0) >= 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid edition metadata");
+        return text;
+    }
+
+    private static String[] read(byte[] bytes) {
+        if (bytes.length == 0 || bytes.length > 10485760)
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Expected PDF up to 10 MiB");
+        try (var pdf = Loader.loadPDF(bytes)) {
+            int count = pdf.getNumberOfPages();
+            if (pdf.isEncrypted() || count < 1 || count > 500)
+                throw new IOException("Unsupported PDF");
+            String[] pages = new String[count];
+            var stripper = new PDFTextStripper();
+            stripper.setSortByPosition(true);
+            long chars = 0;
+            for (int i = 0; i < count; i++) {
+                stripper.setStartPage(i + 1);
+                stripper.setEndPage(i + 1);
+                pages[i] = stripper.getText(pdf).replace("\u0000", "").strip();
+                chars += pages[i].length();
+                if (chars > 5000000) throw new IOException("Too much text");
+            }
+            if (chars == 0) throw new IOException("Missing text layer");
+            return pages;
+        } catch (IOException | IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Supply a readable, unlocked text PDF with 1 to 500 pages", e);
+        }
+    }
+
+    @Transactional
+    public PolicySummary upload(String insurerName, String productName, String versionReference, byte[] pdf)
+            throws java.security.NoSuchAlgorithmException {
+        String insurer = field(insurerName);
+        String product = field(productName);
+        String version = field(versionReference);
+        String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pdf));
+        String[] pages = read(pdf);
+        Long id = repository.insert(insurer, product, version, digest);
+        if (id == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "Duplicate edition");
+        try {
+            repository.queue(id, digest, pdf, pages);
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "PDF already imported", e);
+        }
+        return get(id);
+    }
+
+    @Transactional
+    public PolicySummary change(long id, Boolean active) {
+        get(id);
+        int updated = active == null ? repository.retry(id) : repository.setActive(id, active);
+        if (updated == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Only failed jobs can retry and only ready imports can activate");
+        return get(id);
+    }
+}
