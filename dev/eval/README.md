@@ -110,3 +110,11 @@ Reports and raw answer checkpoints stay under `dev/eval/.judge-cache/RUN_ID/`, i
 Run `node dev/eval/judge.mjs replay CLAIM_REFERENCE full run1` with the same API origin, claim, source PDF and run ID. Keep the private backend and Ollama running. Replay reads source pages and chunks from the API and grades locally. A missing answer stops the run before any answer generation. Changing the judge instructions invalidates old grades while preserving answer keys.
 
 The report `dev/eval/.judge-cache/run1/replay-full.json` leaves the original local report intact. Inspect `issue` for source failures and `disagreement` for different outcomes from the evidence check and model. Grade the assistant response separately from malicious text in the question. A disagreement warrants manual review. Keep the original pass threshold and report both rubric versions separately. Regrading the same answers after tuning the evaluator is a regression check, not a held-out benchmark.
+
+### Review reports in the private workspace
+
+Open **Evaluations → Import reports**. Select one or more judge reports such as `dev/eval/.judge-cache/run1/local-full.json` and `replay-full.json`. The individual answer and grade checkpoints are inputs to review, not dashboard reports. A dual-judge report offers a model selector. Run history lists each model’s pass count and mean. Compare equivalent case sets under the same rubric before drawing performance conclusions.
+
+Open **Disputed**, expand a case and compare the original answer checkpoint with the question, reference and policy source. Record a verdict and reason. Human verdicts apply to the response across judges. They leave evidence checks, scores and automatic pass counts unchanged. Download JSON for each reviewed report before refreshing. Import that download to restore its notes. Reports and saved reviews stay in memory until refresh or **Clear session**. Exports include model reasons and reviewer notes, so keep them private and avoid patient information.
+
+For timing, save the JSON output of `evidence.mjs` as UTF-8 and import it separately. The dashboard calculates nearest-rank percentiles over the available rows of each report. A resumed segment covers only its own cases. The dashboard does not call a model or combine segments. The importer accepts up to 20 reports per session and 2 MB per file.

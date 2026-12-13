@@ -2,6 +2,7 @@ import '@fontsource-variable/dm-sans/index.css'
 import { ArrowRight, ArrowLeft, Search, Plus } from 'lucide-react'
 import { GlassFolder, ReviewSteps, WorkspaceHeader } from './components/WorkspaceHeader.jsx'
 import { useState } from 'react'
+import EvaluationDashboard from './evaluation/EvaluationDashboard.jsx'
 import PolicyDashboard from './components/PolicyDashboard.jsx'
 import PolicyPicker from './components/PolicyPicker.jsx'
 import ClaimDocuments from './components/ClaimDocuments.jsx'
@@ -13,6 +14,7 @@ import { request, postJson } from './api.js'
 
 export default function App() {
   const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === 'true'
+  const [reports, setReports] = useState([])
   const [mode, setMode] = useState('open')
   const [reference, setReference] = useState('')
   const [claim, setClaim] = useState(null)
@@ -78,6 +80,13 @@ export default function App() {
     }
   }
 
+  if (!publicDemo && mode === 'evaluations') return (
+    <main>
+      <WorkspaceHeader publicDemo={false} />
+      <EvaluationDashboard reports={reports} setReports={setReports} onBack={() => setMode('open')} />
+    </main>
+  )
+
   if (!publicDemo && mode === 'policies') return (
     <main>
       <WorkspaceHeader publicDemo={false} />
@@ -129,6 +138,7 @@ export default function App() {
                         </button>
                       )}
                     </form>
+                    <button className="btn-ghost manage-link" disabled={loading} onClick={() => setMode('evaluations')}>Evaluations <ArrowRight size={16} /></button>
                     <button className="btn-ghost manage-link" disabled={loading} onClick={() => { setError(''); setMode('policies') }}>Manage policies <ArrowRight size={16} /></button>
                   </>
                 )}
