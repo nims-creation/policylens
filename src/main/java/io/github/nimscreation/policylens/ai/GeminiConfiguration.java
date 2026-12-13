@@ -3,10 +3,10 @@ package io.github.nimscreation.policylens.ai;
 import com.google.genai.Client;
 import com.google.genai.types.HttpOptions;
 import com.google.genai.types.HttpRetryOptions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.retry.support.RetryTemplate;
 
 @Configuration(proxyBeanMethods = false)
@@ -14,8 +14,12 @@ import org.springframework.retry.support.RetryTemplate;
 public class GeminiConfiguration {
     // Spring AI owns synchronous chat retries. Disable the SDK retry loop, including for streams.
     @Bean
-    Client googleGenAiClient(@Value("${spring.ai.google.genai.api-key}") String key) {
-        return Client.builder().apiKey(key).httpOptions(httpOptions().build()).build();
+    Client googleGenAiClient(Environment environment) {
+        String key = environment.getProperty("spring.ai.google.genai.api-key");
+        if (key == null || key.isBlank() || key.contains("${")) {
+            throw new IllegalStateException("Set SPRING_AI_GOOGLE_GENAI_API_KEY before starting PolicyLens");
+        }
+        return Client.builder().apiKey(key.strip()).httpOptions(httpOptions().build()).build();
     }
 
     static HttpOptions.Builder httpOptions() {
