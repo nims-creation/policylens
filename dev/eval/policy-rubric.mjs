@@ -35,9 +35,15 @@ export function sourceReader(policy, get, page, chunks) {
 }
 
 export function evidenceIssue([,,, heading], result, page, sources) {
+  return verifyCitation(result, page, sources, heading
+    ? chunk => normalize(chunk.heading).includes(normalize(heading))
+    : null)
+}
+
+export function verifyCitation(result, page, sources, expectedChunk) {
   const { status, citations, answer } = result ?? {}
   if (!Array.isArray(citations) || !normalize(answer)) return 'invalid-response'
-  if (!heading) return status === 'INSUFFICIENT_EVIDENCE' && !citations.length && answer === refusal
+  if (!expectedChunk) return status === 'INSUFFICIENT_EVIDENCE' && !citations.length && answer === refusal
     ? null : 'invalid-abstention'
   if (status !== 'ANSWERED') return 'missing-answer'
   let expected = false
@@ -54,7 +60,7 @@ export function evidenceIssue([,,, heading], result, page, sources) {
         normalize(chunk.heading) !== normalize(c.heading) || !normalize(c.text) ||
         normalize(chunk.text) !== normalize(c.text) ||
         !normalize(source.page.text).includes(normalize(c.text))) return 'source-mismatch-page-' + n
-    if (n === page.pageNumber && normalize(chunk.heading).includes(normalize(heading))) expected = true
+    if (n === page.pageNumber && expectedChunk(chunk)) expected = true
   }
   return expected ? null : 'missing-expected-passage'
 }

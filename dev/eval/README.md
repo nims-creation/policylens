@@ -118,3 +118,18 @@ Open **Evaluations → Import reports**. Select one or more judge reports such a
 Open **Disputed**, expand a case and compare the original answer checkpoint with the question, reference and policy source. Record a verdict and reason. Human verdicts apply to the response across judges. They leave evidence checks, scores and automatic pass counts unchanged. Download JSON for each reviewed report before refreshing. Import that download to restore its notes. Reports and saved reviews stay in memory until refresh or **Clear session**. Exports include model reasons and reviewer notes, so keep them private and avoid patient information.
 
 For timing, save the JSON output of `evidence.mjs` as UTF-8 and import it separately. The dashboard calculates nearest-rank percentiles over the available rows of each report. A resumed segment covers only its own cases. The dashboard does not call a model or combine segments. The importer accepts up to 20 reports per session and 2 MB per file.
+
+### Two-policy evidence regression suite
+
+The 52 cases in [multi-cases.mjs](multi-cases.mjs) cover HDFC Optima Secure and Star Comprehensive. Each edition has 20 source-backed questions, three missing individual facts and three adversarial instructions. These are authored regression examples. Some concepts overlap with the original ten questions. Reference answers are for manual assessment and still need independent domain review.
+
+From the repository root with the private backend running, use the following steps.
+
+1. Run `node dev/eval/multi-policy.mjs check`. This only reads the catalog, PDF pages and chunks. It checks all 40 anchors against the local editions. It does not check vector availability or call an AI provider.
+2. Run `node dev/eval/multi-policy.mjs smoke pilot1` for four live cases using HDFC page 12 and Star page 9. These pages need to be indexed. No claim or policy activation is required.
+3. Before `node dev/eval/multi-policy.mjs full study1`, verify HDFC PDF pages 8, 12, 13 and Star PDF pages 9, 11, 12 are indexed. For EXTERNAL editions, use the existing page index endpoint for missing pages. For managed editions wait for READY. Page numbers count PDF sheets, including covers. The runner never triggers indexing.
+4. Import the two evidence JSON files from `dev/eval/.judge-cache/study1/` in Evaluations. Keep the original checkpoints for resuming. Repeat the same command after interruption. Use a new ID for fresh measurements or after changing the index, backend or model. Avoid simultaneous writers.
+
+Full mode issues 40 search requests and 52 policy answer requests, spaced five seconds apart. These use provider quota. A failed check returns a nonzero exit code. A transport error or foreign search hit stops the run before saving that case. Completed rows remain available per edition.
+
+Recall@3 checks the designated source chunk. Citation checks compare original text, edition, page and chunk, including additional sources. Some Star pages contain a single long chunk, so a match may be page-level only. Abstention requires the standard refusal with no citations. These measures do not score factual answer correctness or provide a 52-case LLM judge grade. Keep the original judge suite separate.
