@@ -27,10 +27,11 @@ public class ClaimReviewController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Mono<Void> requestDocuments(
             @PathVariable("claimReference") String claimReference,
-            @RequestBody RequestDocumentsRequest request) {
+            @RequestBody RequestDocumentsRequest request, java.security.Principal principal) {
+        String actor = principal == null ? request.reviewerId() : principal.getName();
 
         return Mono.<Void>fromRunnable(() ->
-                        reviewService.requestDocuments(claimReference, request))
+                        reviewService.requestDocuments(claimReference, new RequestDocumentsRequest(actor, request.reason())))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
@@ -38,10 +39,11 @@ public class ClaimReviewController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Mono<Void> finalizeReview(
             @PathVariable("claimReference") String claimReference,
-            @RequestBody FinalizeClaimReviewRequest request) {
+            @RequestBody FinalizeClaimReviewRequest request, java.security.Principal principal) {
+        String actor = principal == null ? request.reviewerId() : principal.getName();
 
         return Mono.<Void>fromRunnable(() ->
-                        reviewService.finalizeReview(claimReference, request))
+                        reviewService.finalizeReview(claimReference, new FinalizeClaimReviewRequest(request.decision(), actor, request.reason())))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 }

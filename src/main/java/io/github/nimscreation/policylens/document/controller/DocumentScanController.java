@@ -21,9 +21,10 @@ public class DocumentScanController {
     @PostMapping("/api/claims/{reference}/documents/{id}/verified-amount")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public Mono<Void> verify(@PathVariable String reference, @PathVariable long id,
-            @RequestBody VerifiedAmounts.Entry entry) {
+            @RequestBody VerifiedAmounts.Entry entry, java.security.Principal principal) {
+        String actor = principal == null ? entry.reviewerId() : principal.getName();
         return Mono.fromCallable(() -> {
-            amounts.save(reference, id, entry);
+            amounts.save(reference, id, new VerifiedAmounts.Entry(entry.role(), entry.pageNumber(), entry.amountInr(), entry.billNumber(), actor));
             return true;
         }).subscribeOn(Schedulers.boundedElastic()).then();
     }
