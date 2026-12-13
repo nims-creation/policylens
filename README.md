@@ -281,6 +281,17 @@ The original PDF and page text are stored in PostgreSQL for managed editions. A 
 
 Jobs move from QUEUED to RUNNING and back to QUEUED between batches. Temporary failures move to RETRY_WAIT with up to three automatic retries. HTTP 429 also pauses other automatic jobs and respects numeric Retry-After values up to one day. Permanent HTTP errors such as 400 move directly to FAILED. The default delay is ten seconds between successful nonempty batches. Set `policylens.ingestion.delay-seconds` to adjust pacing or `POLICYLENS_INGESTION_ENABLED=false` to pause the worker before startup. These controls do not cover chat, manual indexing or interactive search. Free-tier limits vary.
 
+#### Interactive provider failures
+
+The Gemini API-key configuration uses one SDK attempt. Spring AI retries synchronous chat calls up to twice with exponential backoff and jitter. The SDK timeout is 25 seconds per call. Policy answer generation still has a 45-second outer deadline. A partial SSE explanation is never restarted automatically.
+
+Interactive query embeddings, Qdrant reads and manual page embeddings retry at the failed stage using nonblocking timers. Each stage allows at most three attempts, with per-attempt / total budgets of 12 / 30 seconds, 4 / 10 seconds and 18 / 45 seconds respectively. WebClient honours numeric and HTTP-date Retry-After delays of up to five seconds. Longer or invalid delays end the request immediately. Synchronous chat uses its own backoff because the SDK exception exposes the status code.
+
+Eligible failures include HTTP 408, 429, 500, 502, 503 and 504, connection refusals and recognized socket or request timeouts. Retries may consume additional quota. Invalid credentials, malformed model output and citation validation failures do not trigger this policy. Scheduled indexing retains its separate queue. Claim mutations and vector writes are outside the interactive retry loop.
+
+Policy endpoints return 429 when rate limited, 504 on timeout and 502 for other provider failures. The assistant keeps the question in the form. Check quota before retrying repeated 429s. A failed service call cannot establish missing policy evidence.
+
+
 On a disposable private database, start with the worker disabled and run `node --test dev/eval/policy-catalog.test.mjs`. The test leaves a queued synthetic import behind. Discard the test database before enabling live provider calls.
 
 ### Prepare private policy search for a single page

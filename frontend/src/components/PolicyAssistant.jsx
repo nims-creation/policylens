@@ -50,14 +50,20 @@ export default function PolicyAssistant({ claimReference, onAnswer }) {
   async function ask(q) {
     const value = (q ?? question).trim()
     if (!value || busy) return
+    setQuestion(value)
     setBusy(true); setError(''); setResult(null)
     try {
       const response = await postJson(`/api/claims/${encodeURIComponent(claimReference)}/review/policy-answer`, { question: value })
       setResult(response)
-      setQuestion(value)
       onAnswer?.({ question: value, ...response })
     } catch (failure) {
-      setError(failure.message)
+      const messages = {
+        429: 'Policy requests are rate limited. Wait before trying again or check your provider quota.',
+        502: 'The policy service could not verify an answer. Try again later or check the original policy.',
+        503: 'The policy service is temporarily unavailable. Try again later.',
+        504: 'The policy request timed out. Your question is saved in this form. Try again later.',
+      }
+      setError(messages[failure.status] ?? failure.message)
     } finally {
       setBusy(false)
     }
