@@ -18,6 +18,21 @@ class PolicyFailureTest {
     }
 
     @Test
+    void badRequestLogsOnlyFixedReasonsEvenForUntrustedProviderFields() {
+        var badKey = new ApiException(400, "INVALID_ARGUMENT", "API key not valid. private-marker");
+        assertEquals("genai-http-400 reason=api-key",
+                PolicyAnswerService.failureCategory(new RuntimeException(badKey)));
+        assertEquals("genai-http-400 reason=unknown", PolicyAnswerService.failureCategory(
+                new ApiException(400, "secret-status", "private input\nforged log")));
+        assertEquals("genai-http-400 reason=failed-precondition", PolicyAnswerService.failureCategory(
+                new ApiException(400, "FAILED_PRECONDITION", null)));
+        assertEquals("genai-http-400 reason=input-size", PolicyAnswerService.failureCategory(
+                new ApiException(400, "INVALID_ARGUMENT", "Input token count exceeds the maximum")));
+        assertEquals("genai-http-400 reason=generation-config", PolicyAnswerService.failureCategory(
+                new ApiException(400, "INVALID_ARGUMENT", "Invalid generationConfig.temperature")));
+    }
+
+    @Test
     void classifiesWrappedProviderFailuresWithoutLoggingPayloads() {
         var limit = new ApiException(429, "RESOURCE_EXHAUSTED", "sensitive input");
         assertEquals("genai-http-429", PolicyAnswerService.failureCategory(new RuntimeException(limit)));

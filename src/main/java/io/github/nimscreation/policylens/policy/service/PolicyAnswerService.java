@@ -19,6 +19,7 @@ import reactor.core.scheduler.Schedulers;
 import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -30,7 +31,10 @@ public class PolicyAnswerService {
     static String failureCategory(Throwable error) {
         Throwable cause = error;
         for (int depth = 0; depth < 12 && cause != null; depth++, cause = cause.getCause()) {
-            if (cause instanceof ApiException api) return "genai-http-" + api.code();
+            if (cause instanceof ApiException api) {
+                if (api.code() == 400) return "genai-http-400 reason=" + badRequestReason(api);
+                return "genai-http-" + api.code();
+            }
             if (cause instanceof WebClientResponseException http) return "http-" + http.getStatusCode().value();
             if (cause instanceof JsonProcessingException) return "json-processing";
             if (cause instanceof IllegalStateException) {
@@ -42,6 +46,28 @@ public class PolicyAnswerService {
             }
         }
         return error.getClass().getSimpleName();
+    }
+
+    // Emit fixed labels only. Even a provider status or invalid field name can echo user input.
+    private static String badRequestReason(ApiException api) {
+        String message = api.message() == null ? "" : api.message().toLowerCase(Locale.ROOT);
+        if (message.contains("user location") || message.contains("country")) return "location";
+        if (message.contains("api key") || message.contains("api_key")) return "api-key";
+        if (message.contains("billing") || message.contains("free tier")) return "billing-or-tier";
+        if (message.contains("token count") || message.contains("token limit")
+                || message.contains("too long") || message.contains("request size")) return "input-size";
+        if (message.contains("system_instruction") || message.contains("systeminstruction")
+                || message.contains("system instruction")) return "system-instruction";
+        if (message.contains("temperature") || message.contains("candidate_count")
+                || message.contains("candidatecount") || message.contains("generation_config")
+                || message.contains("generationconfig")) return "generation-config";
+        if (message.contains("model name") || message.contains("model id")
+                || message.contains("models/")) return "model";
+        if (message.contains("contents[") || message.contains("contents.")) return "contents";
+        if (message.contains("invalid json") || message.contains("unknown name")) return "payload";
+        if ("FAILED_PRECONDITION".equals(api.status())) return "failed-precondition";
+        if ("INVALID_ARGUMENT".equals(api.status())) return "invalid-argument";
+        return "unknown";
     }
 
     private static final String INSTRUCTIONS = """
