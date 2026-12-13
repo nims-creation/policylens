@@ -1,0 +1,83 @@
+name: PolicyLens checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mcp/package-lock.json
+      - run: npm --prefix frontend ci && npm --prefix mcp ci
+      - run: bash dev/ci/check-ui.sh
+
+  verify:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        ports: ['5433:5432']
+        env:
+          POSTGRES_DB: policylens
+          POSTGRES_USER: policylens
+          POSTGRES_PASSWORD: disposable-ci-only
+        options: >-
+          --health-cmd "pg_isready -U policylens -d policylens"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5433'
+      PGDATABASE: policylens
+      PGUSER: policylens
+      PGPASSWORD: disposable-ci-only
+      POLICYLENS_DB_PASSWORD: disposable-ci-only
+      SPRING_AI_GOOGLE_GENAI_API_KEY: offline-ci-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: sh mvnw -B -ntp verify
+      - run: psql -v ON_ERROR_STOP=1 -f dev/sql/seed_hdfc_optima_secure.sql
+      - run: bash dev/ci/check-runtime.sh private
+      - run: docker build -t policylens-demo:local .
+      - run: bash dev/ci/check-runtime.sh demo
+      - name: Package tested demo image
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker save policylens-demo:local | gzip -1 > demo.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: policylens-demo-${{ github.sha }}
+          path: demo.tar.gz
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
