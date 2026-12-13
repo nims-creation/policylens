@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-@Profile("!public-demo")
+@Profile("!public-demo & !prepare-demo")
 public class StaffService implements ApplicationRunner {
     private final StaffRepository accounts;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);

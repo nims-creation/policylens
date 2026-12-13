@@ -15,7 +15,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 @RestController
-@Profile("!public-demo")
+@Profile("!public-demo & !prepare-demo")
 @RequestMapping("/api/auth")
 public class AuthController {
     private final StaffService accounts;

@@ -7,7 +7,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class PolicylensApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(PolicylensApplication.class, args);
+		var context = SpringApplication.run(PolicylensApplication.class, args);
+		if (context.getEnvironment().matchesProfiles("prepare-demo")) {
+			context.close();
+		}
 	}
 
 }
