@@ -30,6 +30,7 @@ case "$1" in
     ;;
   demo)
     docker run -d --name demo-check --network host -e SERVER_PORT -e POLICYLENS_DB_PASSWORD \
+      -e SERVER_FORWARD_HEADERS_STRATEGY=framework -e SERVER_REACTIVE_SESSION_COOKIE_SECURE=true \
       -e SPRING_AI_GOOGLE_GENAI_API_KEY -e SPRING_PROFILES_ACTIVE=public-demo \
       -e POLICYLENS_STORAGE_ROOT=/app/documents policylens-demo:local
     trap 'docker logs demo-check; docker rm -f demo-check' EXIT

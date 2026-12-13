@@ -395,6 +395,8 @@ These results cover the text parser on those fixtures. They do not estimate real
 
 ## Deployment and production readiness
 
+See the [Ubuntu deployment guide](deploy/README.md) for the demo host, Nginx, certificate renewal, restart policies and health checks.
+
 The [Dockerfile](Dockerfile) builds React, packages the static assets into the Spring Boot JAR and runs Java under a non-root user. [Demo Compose](compose.demo.yaml) publishes only the app on loopback. For a hosted demo, put HTTPS in front of port 8081, disable proxy buffering on the SSE path and run the public session checks against the hosted origin. Keep the database and vector store internal.
 
 **Demo boundaries.** The [public filter](src/main/java/io/github/nimscreation/policylens/demo/PublicDemoFilter.java) restricts access to the browser's synthetic claim and selected routes. Demo POSTs require `X-PolicyLens-Demo: 1`. The header is a request convention, not a credential. Uploads, manual amount writes, batch submission and arbitrary indexing are unavailable in this profile. The default daily limits are 50 new cases and 100 AI-backed HTTP requests, configurable through `POLICYLENS_DEMO_DAILY_VISITORS` and `POLICYLENS_DEMO_DAILY_AI_REQUESTS`. One HTTP request may trigger several provider calls. Set provider quotas separately.

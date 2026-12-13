@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Disposable Linux CI runner only. The demo container already owns loopback:8081.
 set -euo pipefail
+bash dev/ci/check-deploy.sh
 tmp=$(mktemp -d)
 dc=(docker compose -p policylens-ci-host -f compose.demo.yaml -f compose.host.yaml)
 export POLICYLENS_CHAT_MODEL=offline-ci-only
