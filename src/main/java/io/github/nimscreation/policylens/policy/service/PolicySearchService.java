@@ -1,5 +1,6 @@
 package io.github.nimscreation.policylens.policy.service;
 
+import io.github.nimscreation.policylens.ai.ProviderRetry;
 import io.github.nimscreation.policylens.policy.dto.PolicySearchHit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,15 +78,15 @@ public class PolicySearchService {
                 )
         );
 
-        return qdrant.post()
+        return ProviderRetry.read(qdrant.post()
                 .uri(QUERY_PATH)
                 .bodyValue(request)
                 .retrieve()
                 .bodyToMono(QueryResponse.class)
                 .switchIfEmpty(Mono.error(
                         new IllegalStateException("Qdrant returned an empty response")))
-                .map(response -> toHits(response, policyVersionId))
-                .timeout(Duration.ofSeconds(10));
+                .map(response -> toHits(response, policyVersionId)),
+                Duration.ofSeconds(4), Duration.ofSeconds(10));
     }
 
     private List<PolicySearchHit> toHits(QueryResponse response, long expectedVersionId) {

@@ -63,7 +63,7 @@ public class PolicyPageIndexService {
 
         return Flux.fromIterable(chunks)
                 .buffer(8)
-                .concatMap(embeddingService::embedBatch)
+                .concatMap(embeddingService::embedInteractive)
                 .flatMapIterable(batch -> batch)
                 .map(this::toPoint)
                 .collectList()

@@ -1,5 +1,6 @@
 package io.github.nimscreation.policylens.policy.service;
 
+import io.github.nimscreation.policylens.ai.ProviderRetry;
 import io.github.nimscreation.policylens.policy.dto.PolicyChunkResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,14 @@ public class PolicyChunkEmbeddingService {
     }
 
     public Mono<List<EmbeddedChunk>> embedBatch(List<PolicyChunkResponse> chunks) {
+        return embed(chunks, false);
+    }
+
+    Mono<List<EmbeddedChunk>> embedInteractive(List<PolicyChunkResponse> chunks) {
+        return embed(chunks, true);
+    }
+
+    private Mono<List<EmbeddedChunk>> embed(List<PolicyChunkResponse> chunks, boolean interactive) {
         if (chunks.isEmpty()) {
             return Mono.just(List.of());
         }
@@ -44,15 +53,17 @@ public class PolicyChunkEmbeddingService {
                 .map(this::toRequest)
                 .toList();
 
-        return client.post()
+        var call = client.post()
                 .uri("/v1beta/models/gemini-embedding-2:batchEmbedContents")
                 .bodyValue(new BatchRequest(requests))
                 .retrieve()
                 .bodyToMono(BatchResponse.class)
                 .switchIfEmpty(Mono.error(
                         new IllegalStateException("Gemini returned an empty batch response")))
-                .map(response -> pairWithChunks(batch, response))
-                .timeout(Duration.ofSeconds(45));
+                .map(response -> pairWithChunks(batch, response));
+        // Scheduled ingestion has its own persisted retry schedule.
+        return interactive ? ProviderRetry.read(call, Duration.ofSeconds(18), Duration.ofSeconds(45))
+                : call.timeout(Duration.ofSeconds(45));
     }
 
     private EmbedRequest toRequest(PolicyChunkResponse chunk) {

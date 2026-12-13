@@ -1,5 +1,6 @@
 package io.github.nimscreation.policylens.policy.service;
 
+import io.github.nimscreation.policylens.ai.ProviderRetry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -34,15 +35,15 @@ public class PolicyQuestionEmbeddingService {
         String text = "task: question answering | query: " + question.strip();
         var request = new EmbedRequest(new Content(List.of(new Part(text))));
 
-        return client.post()
+        return ProviderRetry.read(client.post()
                 .uri(MODEL_PATH)
                 .bodyValue(request)
                 .retrieve()
                 .bodyToMono(EmbedResponse.class)
                 .switchIfEmpty(Mono.error(
                         new IllegalStateException("Gemini returned an empty response")))
-                .map(this::validatedVector)
-                .timeout(Duration.ofSeconds(30));
+                .map(this::validatedVector),
+                Duration.ofSeconds(12), Duration.ofSeconds(30));
     }
 
     private List<Double> validatedVector(EmbedResponse response) {
