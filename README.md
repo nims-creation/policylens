@@ -348,7 +348,7 @@ Run the Node checks from the repository root using Node 24. Live checks can crea
 | Scan and prompt injection | `node --test dev/eval/document-guardrail.test.mjs dev/eval/scan.test.mjs` | Private API and Gemini. The printed fixture expects SCAN-DEMO-042 and ₹24,800. |
 | Policy QA | `node --test dev/eval/policy-answer.test.mjs` | Set `POLICYLENS_EVAL_CLAIM` to an indexed Optima Secure claim without an individual schedule. |
 | Retrieval and citations | `node dev/eval/evidence.mjs <claim-reference>` | Replace the reference. Run two live questions first. Append `full` for all ten. No judge call is required. |
-| Two-policy evidence suite | `node dev/eval/multi-policy.mjs check` | [52 cases, prerequisites and live commands](dev/eval/README.md#two-policy-evidence-regression-suite) |
+| Two-policy evidence suite | `node dev/eval/multi-policy.mjs check` | [Setup](dev/eval/README.md#two-policy-evidence-regression-suite) · [52-case benchmark](dev/eval/study1.md) |
 | Evaluation dashboard | Private workspace → Evaluations → Import reports | [Judge comparison, timing and human review](dev/eval/README.md#review-reports-in-the-private-workspace) |
 | Demo session isolation | `node --test dev/eval/public-demo.test.mjs` | Public demo profile and at least two visitor slots |
 
