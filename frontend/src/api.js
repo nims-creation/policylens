@@ -3,7 +3,14 @@ export async function request(path, options = {}) {
   if (import.meta.env.VITE_PUBLIC_DEMO === 'true' && options.method === 'POST') {
     headers.set('X-PolicyLens-Demo', '1')
   }
-  const response = await fetch(path, { ...options, headers })
+  if (import.meta.env.VITE_PUBLIC_DEMO !== 'true' && options.method && !['GET', 'HEAD'].includes(options.method)) {
+    const { token } = await getJson('/api/auth/csrf')
+    headers.set('X-CSRF-TOKEN', token)
+  }
+  const response = await fetch(path, { ...options, headers, mode: 'same-origin' })
+  if (response.status === 401 && path !== '/api/auth/login') {
+    window.dispatchEvent(new Event('staff-expired'))
+  }
   if (!response.ok) {
     const details = await response.json().catch(() => null)
     const error = new Error(details?.message || `Request failed (HTTP ${response.status}).`)

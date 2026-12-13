@@ -1,7 +1,10 @@
+import { useContext } from 'react'
+import { StaffContext } from '../staff.js'
 import { useState } from 'react'
 import { postJson, request } from '../api.js'
 
 export default function ScanPage({ url, photo, onSaved }) {
+  const staff = useContext(StaffContext)
   const demo = import.meta.env.VITE_PUBLIC_DEMO === 'true'
   const [page, setPage] = useState('1')
   const [role, setRole] = useState('BILL')
@@ -92,7 +95,7 @@ export default function ScanPage({ url, photo, onSaved }) {
           onChange={event => setNumber(event.target.value)} /></label>
         <label>Verified total (₹)<input type="number" step="0.01" min="0.01" max="9999999999.99"
           required value={amount} onChange={event => setAmount(event.target.value)} /></label>
-        <label>Reviewer ID<input name="reviewer" maxLength={128} required /></label>
+        <label>Reviewer ID<input name="reviewer" defaultValue={staff?.username} readOnly={!!staff} maxLength={128} required /></label>
         <label><input type="checkbox" checked={confirmed} required
           onChange={event => setConfirmed(event.target.checked)} /> I checked the original and verified this total.</label>
         <button disabled={!confirmed || !Number.isInteger(Number(page)) || Number(page) < 1}>Save verified amount</button>

@@ -1,0 +1,11 @@
+.staff-login { display:grid; min-height:100svh; align-items:center; padding:1rem }
+.staff-card { width:min(100%, 440px); margin:1.5rem auto; padding:clamp(1.25rem,5vw,2.5rem); border:1px solid white; border-radius:28px; background:rgba(255,255,255,.74); box-shadow:0 24px 64px #344c961a; backdrop-filter:blur(18px); display:grid; gap:1rem }
+.staff-card h1 { margin:0; font-size:2rem; letter-spacing:-.04em }
+.staff-card p { margin:0; color:#405476; line-height:1.5 }
+.staff-card label { display:grid; gap:.4rem; font-weight:600; min-width:0 }
+.staff-card input { width:100%; min-width:0; padding:.85rem; border:1px solid #bcc8dc; background:white; border-radius:12px; color:#152849 }
+.staff-card [role=alert] { color:#a42240 }
+.staff-bar { width:min(94%, 1160px); margin:auto; padding-top:1rem; display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; font-size:.9rem }
+.staff-bar strong { margin-right:auto; overflow-wrap:anywhere }
+.staff-bar button,.staff-card .eyebrow { display:inline-flex; align-items:center; gap:.5rem }
+.staff-note { text-align:center }

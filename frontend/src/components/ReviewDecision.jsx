@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { StaffContext } from '../staff.js'
 import { useState } from 'react'
 import { postJson } from '../api.js'
 import { useToast } from './Toast.jsx'
@@ -9,9 +11,10 @@ const OPTIONS = [
 ]
 
 export default function ReviewDecision({ claim, busy, setBusy, onRefresh }) {
+  const staff = useContext(StaffContext)
   const toast = useToast()
   const [decision, setDecision] = useState('')
-  const [reviewer, setReviewer] = useState('')
+  const [reviewer, setReviewer] = useState(staff?.username || '')
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
 
@@ -66,7 +69,7 @@ export default function ReviewDecision({ claim, busy, setBusy, onRefresh }) {
 
           <div className="row">
             <label className="field">Reviewer ID
-              <input value={reviewer} maxLength={128} onChange={(e) => setReviewer(e.target.value)} required placeholder="your.id@company" />
+              <input readOnly={!!staff} value={reviewer} maxLength={128} onChange={(e) => setReviewer(e.target.value)} required placeholder="your.id@company" />
             </label>
             <label className="field" style={{ flex: 2 }}>Reason
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} required rows={2}

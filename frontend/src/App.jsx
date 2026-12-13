@@ -12,7 +12,14 @@ import ReviewHistory from './components/ReviewHistory.jsx'
 import ReviewReport from './components/ReviewReport.jsx'
 import { request, postJson } from './api.js'
 
+import AuthGate from './components/AuthGate.jsx'
+
 export default function App() {
+  if (import.meta.env.VITE_PUBLIC_DEMO === 'true') return <Workspace />
+  return <AuthGate>{staff => <Workspace staff={staff} />}</AuthGate>
+}
+
+function Workspace({ staff }) {
   const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === 'true'
   const [reports, setReports] = useState([])
   const [mode, setMode] = useState('open')
@@ -87,7 +94,7 @@ export default function App() {
     </main>
   )
 
-  if (!publicDemo && mode === 'policies') return (
+  if (staff?.role === 'ADMIN' && mode === 'policies') return (
     <main>
       <WorkspaceHeader publicDemo={false} />
       <PolicyDashboard onBack={() => setMode('create')} />
@@ -139,7 +146,7 @@ export default function App() {
                       )}
                     </form>
                     <button className="btn-ghost manage-link" disabled={loading} onClick={() => setMode('evaluations')}>Evaluations <ArrowRight size={16} /></button>
-                    <button className="btn-ghost manage-link" disabled={loading} onClick={() => { setError(''); setMode('policies') }}>Manage policies <ArrowRight size={16} /></button>
+                    {staff?.role === 'ADMIN' && <button className="btn-ghost manage-link" disabled={loading} onClick={() => { setError(''); setMode('policies') }}>Manage policies <ArrowRight size={16} /></button>}
                   </>
                 )}
             </div>
