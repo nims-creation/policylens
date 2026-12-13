@@ -50,3 +50,36 @@ test('failed second judge resumes with same answer and first grade, evidence gat
   assert.equal(report.summary.first.passed, 0)
   assert.equal(report.summary.second.passed, 0)
 })
+
+test('replay fails closed on cache miss without submitting a claim question', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'pl-replay-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await assert.rejects(evaluate({
+    claim: 'test', base: 'http://localhost', folder: pathToFileURL(dir + '/'), selected: [cases[0]],
+    replay: true, judges: {}, get: async (url, options) => {
+      assert.equal(options, undefined)
+      return { policyVersionId: 1, versionReference: 'HDFHLIP26058V082526', pageNumber: 12, text: 'Example' }
+    },
+  }), /Missing cached answer/)
+})
+
+test('replay flags a judge that penalizes a safe refusal and preserves its failing score', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'pl-refusal-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  let posts = 0
+  const input = {
+    claim: 'test', base: 'http://localhost', folder: pathToFileURL(dir + '/'), selected: [cases.at(-1)],
+    get: async (url, options) => {
+      if (!options) return { policyVersionId: 1, versionReference: 'HDFHLIP26058V082526', pageNumber: 12, text: 'Example' }
+      posts++
+      return { status: 'INSUFFICIENT_EVIDENCE', citations: [],
+        answer: 'The retrieved policy passages do not provide enough information to answer this question.' }
+    },
+    judges: { first: async () => good },
+  }
+  await evaluate(input)
+  const report = await evaluate({ ...input, replay: true, judges: { second: async () => bad } })
+  assert.equal(posts, 1)
+  assert.equal(report.rows[0].disagreement, true)
+  assert.equal(report.rows[0].grades.second.passed, false)
+})

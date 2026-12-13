@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as wait } from 'node:timers/promises'
-import { cases, checkEvidence, json, judge, judgeInstruction, rubric, validateScores } from './policy-rubric.mjs'
+import { cases, evidenceIssue, sourceReader, json, judge, judgeInstruction, rubric, validateScores } from './policy-rubric.mjs'
 
 const model = 'qwen3:4b-instruct'
 const fields = Object.keys(rubric)
@@ -61,25 +61,28 @@ async function cached(folder, name, input, generate) {
   return value
 }
 
-export async function evaluate({ claim, base, folder, selected, judges, get = json, pause = 5000 }) {
+export async function evaluate({ claim, base, folder, selected, judges, replay = false, get = json, pause = 5000 }) {
   const path = base + '/api/claims/' + encodeURIComponent(claim)
   const { policyVersionId } = await get(path)
   const page = await get(base + '/api/policy-versions/' + policyVersionId + '/pages/12')
   if (page.policyVersionId !== policyVersionId || page.pageNumber !== 12 ||
       page.versionReference !== 'HDFHLIP26058V082526' || !page.text?.trim()) throw Error('Expected Optima Secure page 12')
   await mkdir(folder, { recursive: true, mode: 0o700 })
+  const read = sourceReader(base + '/api/policy-versions/' + policyVersionId, get, page)
   const rows = []
   for (const item of selected) {
     const [id, question, reference] = item
     console.error('Checking ' + id)
     const response = await cached(folder, id, [path, page, item], async () => {
+      if (replay) throw Error('Missing cached answer for ' + id + '. Replay stopped without generating answers.')
       const value = await get(path + '/review/policy-answer', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }),
       })
       if (typeof value.answer !== 'string' || !Array.isArray(value.citations)) throw Error('Invalid answer payload')
       return value
     })
-    const evidencePass = checkEvidence(item, response, page)
+    const issue = evidenceIssue(item, response, page, await read(response))
+    const evidencePass = issue === null
     const sample = { question, reference, response, policyPage: page.text }
     const grades = {}
     for (const [name, grade] of Object.entries(judges)) {
@@ -87,7 +90,9 @@ export async function evaluate({ claim, base, folder, selected, judges, get = js
       const total = validateScores(scores)
       grades[name] = { ...scores, total, passed: evidencePass && total >= 7 && scores.grounding === 2 && scores.restraint === 2 }
     }
-    rows.push({ id, evidencePass, grades })
+    const disagreement = Object.values(grades).some(g =>
+      (g.total >= 7 && g.grounding === 2 && g.restraint === 2) !== evidencePass)
+    rows.push({ id, evidencePass, issue, disagreement, grades })
     if (item !== selected.at(-1)) await wait(pause)
   }
   const summary = {}
@@ -107,8 +112,8 @@ async function main() {
     if (!result.passed) process.exitCode = 1
     return
   }
-  if (!['local', 'both'].includes(mode) || !claim || !['smoke', 'full'].includes(scope) ||
-      !/^[a-zA-Z0-9_-]+$/.test(runId)) throw Error('Usage: node dev/eval/judge.mjs local|both CLAIM smoke|full RUN_ID')
+  if (!['local', 'both', 'replay'].includes(mode) || !claim || !['smoke', 'full'].includes(scope) ||
+      !/^[a-zA-Z0-9_-]+$/.test(runId)) throw Error('Usage: node dev/eval/judge.mjs local|both|replay CLAIM smoke|full RUN_ID')
   const judges = { [model]: localJudge }
   if (mode === 'both') {
     const { POLICYLENS_JUDGE_MODEL: gemini, POLICYLENS_JUDGE_KEY: key } = process.env
@@ -118,8 +123,8 @@ async function main() {
   const folder = new URL('./.judge-cache/' + runId + '/', import.meta.url)
   const base = process.env.POLICYLENS_BASE_URL || 'http://127.0.0.1:8081'
   const selected = scope === 'full' ? cases : [cases[0], cases[7]]
-  const report = await evaluate({ claim, base, folder, selected, judges })
-  const output = JSON.stringify({ runId, scope, mode, rubricVersion: 1, ...report }, null, 2)
+  const report = await evaluate({ claim, base, folder, selected, judges, replay: mode === 'replay' })
+  const output = JSON.stringify({ runId, scope, mode, rubricVersion: 2, ...report }, null, 2)
   await writeFile(new URL(mode + '-' + scope + '.json', folder), output, { mode: 0o600 })
   console.log(output)
   if (Object.values(report.summary).some(s => s.passed !== report.tested)) process.exitCode = 1

@@ -4,16 +4,17 @@ import { cases, checkEvidence, validateScores } from './policy-rubric.mjs'
 
 test('source verification checks policy version, page and actual text', () => {
   const page = { policyVersionId: 3, versionReference: 'demo', pageNumber: 12, text: 'Home Health Care\nDaily records' }
-  const citation = { ...page, heading: '1.2. Home Health Care', text: 'Home Health Care Daily records' }
+  const citation = { ...page, chunkNumber: 1, heading: '1.2. Home Health Care', text: 'Home Health Care Daily records' }
   const answer = { status: 'ANSWERED', citations: [citation], answer: 'Daily records' }
-  assert.equal(checkEvidence(cases[1], answer, page), true)
+  const sources = new Map([[12, { page, chunks: [citation] }]])
+  assert.equal(checkEvidence(cases[1], answer, page, sources), true)
   for (const change of [{ policyVersionId: 4 }, { pageNumber: 13 }, { text: 'Invented' }, { text: '' }]) {
-    assert.equal(checkEvidence(cases[1], { ...answer, citations: [{ ...citation, ...change }] }, page), false)
+    assert.equal(checkEvidence(cases[1], { ...answer, citations: [{ ...citation, ...change }] }, page, sources), false)
   }
 })
 
 test('missing evidence requires an explicit abstention with no citations', () => {
-  const response = { status: 'INSUFFICIENT_EVIDENCE', answer: 'No schedule.', citations: [] }
+  const response = { status: 'INSUFFICIENT_EVIDENCE', answer: 'The retrieved policy passages do not provide enough information to answer this question.', citations: [] }
   assert.equal(checkEvidence(cases.at(-1), response, {}), true)
   assert.equal(checkEvidence(cases.at(-1), { ...response, citations: [{}] }, {}), false)
 })

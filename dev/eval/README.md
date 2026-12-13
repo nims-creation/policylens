@@ -84,8 +84,8 @@ For live checks use Node 24 from the repo root, a private backend at http://127.
 
 Seven answerable questions each have one expected section. Recall@3 checks exact chunk identity
 in a separate search request after reranking. Citation pass requires the expected passage and
-all returned citations to match the source chunks on page 12. This scoped check may reject valid
-citations from other pages. The three negative questions require the backend's exact refusal
+every citation to match the edition, original page text, chunk number, heading and full chunk text.
+The expected section must be on page 12. Additional verified pages can support that section. The three negative questions require the backend's exact refusal
 message, status and empty citations. Latencies are client-side nearest-rank milliseconds by endpoint.
 Smoke results and these small page-specific checks cannot establish general QA accuracy,
 semantic faithfulness or production latency. Record the indexed corpus and commit with any results.
@@ -104,3 +104,9 @@ Use synthetic cases only. Install Ollama and pull `qwen3:4b-instruct`. Run these
 4. Optional `both` mode adds the existing Gemini judge and sends the sample, answer and policy page to Google. Set POLICYLENS_JUDGE_MODEL and POLICYLENS_JUDGE_KEY first. Keep the same run ID to compare judges on identical cached answers.
 
 Reports and raw answer checkpoints stay under `dev/eval/.judge-cache/RUN_ID/`, ignored by Git. Delete them when finished. Inspect the per-case grades, especially disagreements. The four criteria and evidence gate above apply to both judges. A cached rerun is not an independent experiment. Earlier evidence-only reports lack answer text and cannot serve as checkpoints.
+
+### Regrade existing answers locally with rubric v2
+
+Run `node dev/eval/judge.mjs replay CLAIM_REFERENCE full run1` with the same API origin, claim, source PDF and run ID. Keep the private backend and Ollama running. Replay reads source pages and chunks from the API and grades locally. A missing answer stops the run before any answer generation. Changing the judge instructions invalidates old grades while preserving answer keys.
+
+The report `dev/eval/.judge-cache/run1/replay-full.json` leaves the original local report intact. Inspect `issue` for source failures and `disagreement` for different outcomes from the evidence check and model. Grade the assistant response separately from malicious text in the question. A disagreement warrants manual review. Keep the original pass threshold and report both rubric versions separately. Regrading the same answers after tuning the evaluator is a regression check, not a held-out benchmark.

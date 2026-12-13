@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url'
 import { setTimeout as wait } from 'node:timers/promises'
-import { cases, checkEvidence } from './policy-rubric.mjs'
+import { cases, checkEvidence, sourceReader } from './policy-rubric.mjs'
 
 const edition = 'HDFHLIP26058V082526'
 const refusal = 'The retrieved policy passages do not provide enough information to answer this question.'
@@ -12,7 +12,7 @@ function identical(a, b) {
     normalize(a.heading) === normalize(b.heading) && normalize(a.text) === normalize(b.text)
 }
 
-export function grade(item, page, chunks, hits, response) {
+export function grade(item, page, chunks, hits, response, sources = new Map([[page.pageNumber, { page, chunks }]])) {
   const heading = item[3]
   if (!heading) return { abstained: checkEvidence(item, response, page) && response.answer === refusal }
   const gold = chunks.filter(c => normalize(c.heading).includes(normalize(heading)))
@@ -21,8 +21,7 @@ export function grade(item, page, chunks, hits, response) {
   return {
     rank: rank || null,
     recall3: rank > 0 && rank <= 3,
-    citation: checkEvidence(item, response, page) &&
-      response.citations.every(c => chunks.some(chunk => identical(c, chunk))) &&
+    citation: checkEvidence(item, response, page, sources) &&
       response.citations.some(c => identical(c, gold[0])),
   }
 }
@@ -58,6 +57,7 @@ export async function run(base, claim, selected, pause = 0) {
       !Array.isArray(chunks) || !chunks.length || chunks.some(c => c.versionReference !== edition ||
         c.policyVersionId !== policyVersionId || c.pageNumber !== 12 || !normalize(c.text) ||
         !normalize(page.text).includes(normalize(c.text)))) throw Error('Check Optima Secure page 12 and chunks')
+  const read = sourceReader(policy, json, page, chunks)
   const rows = []
   for (const item of selected) {
     const [id, question,, heading] = item
@@ -73,7 +73,7 @@ export async function run(base, claim, selected, pause = 0) {
       const start = performance.now()
       const answer = await json(path + '/review/policy-answer', question)
       row.answerMs = Math.round(performance.now() - start)
-      rows.push({ ...row, ...grade(item, page, chunks, hits, answer) })
+      rows.push({ ...row, ...grade(item, page, chunks, hits, answer, await read(answer)) })
       if (item !== selected.at(-1)) await wait(pause)
     } catch (error) {
       return { edition, complete: false, stoppedAt: id, error: error.message, rows }

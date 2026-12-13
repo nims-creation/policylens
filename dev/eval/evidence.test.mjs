@@ -66,3 +66,17 @@ test('resume includes the failed case and skips prior requests', () => {
   assert.deepEqual(selectCases('full'), cases)
   assert.deepEqual(selectCases('smoke'), [cases[0], cases[7]])
 })
+
+test('ICU needs the expected clause and authentic supporting definitions on their own page', () => {
+  const icu = cases.find(c => c[0] === 'icu')
+  const main = { ...chunk, heading: 'Room Rent', text: 'ICU exception.' }
+  const extra = { ...chunk, pageNumber: 8, heading: 'Definitions', text: 'Associated expenses.' }
+  const sources = new Map([main, extra].map(c => [c.pageNumber, { page: c, chunks: [c] }]))
+  const check = citations => grade(icu, main, [main], [main], { ...answer, citations }, sources).citation
+  assert.equal(check([main, extra]), true)
+  assert.equal(check([extra]), false)
+  for (const patch of [{ policyVersionId: 4 }, { versionReference: 'other' }, { pageNumber: 7 },
+    { chunkNumber: 12 }, { heading: 'Other' }, { text: 'Associated' }]) {
+    assert.equal(check([main, { ...extra, ...patch }]), false)
+  }
+})
