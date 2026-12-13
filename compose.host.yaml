@@ -1,0 +1,35 @@
+# Overlay for a dedicated Linux demo host. Leave local development unchanged.
+x-host: &host
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  postgres:
+    <<: *host
+  qdrant:
+    <<: *host
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/6333
+          printf 'GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          grep -qE '^HTTP/[0-9.]+ 200 ' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 4
+  app:
+    <<: *host
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_REACTIVE_SESSION_COOKIE_SECURE: "true"
+      SERVER_REACTIVE_SESSION_COOKIE_SAME_SITE: lax
+    depends_on:
+      qdrant:
+        condition: service_healthy

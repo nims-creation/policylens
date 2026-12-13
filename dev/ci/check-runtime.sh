@@ -35,6 +35,7 @@ case "$1" in
     trap 'docker logs demo-check; docker rm -f demo-check' EXIT
     wait_for_http /
     node --test dev/eval/public-demo.test.mjs
+    bash dev/ci/check-host.sh
     ;;
   *) exit 2 ;;
 esac
