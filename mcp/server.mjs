@@ -1,3 +1,4 @@
+import { apiFetch } from '../dev/private-api.mjs'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
@@ -9,7 +10,7 @@ const id = z.number().int().positive()
 
 function lookup(name, description, inputSchema, pathFor) {
   server.registerTool(name, { description, inputSchema, annotations: { readOnlyHint: true } }, async input => {
-    const response = await fetch(new URL(pathFor(input), origin), { signal: AbortSignal.timeout(30000) })
+    const response = await apiFetch(new URL(pathFor(input), origin), { signal: AbortSignal.timeout(30000) })
     if (!response.ok) return { isError: true, content: [{ type: 'text', text: `PolicyLens HTTP ${response.status}` }] }
     return { content: [{ type: 'text', text: JSON.stringify(await response.json()) }] }
   })

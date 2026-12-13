@@ -1,3 +1,4 @@
+import { apiFetch } from '../private-api.mjs'
 import { pathToFileURL } from 'node:url'
 
 export const cases = [
@@ -85,7 +86,7 @@ export function validateScores(scores) {
 }
 
 export async function json(url, options = {}) {
-  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(90000) })
+  const response = await apiFetch(url, { ...options, signal: AbortSignal.timeout(90000) })
   if (!response.ok) throw Error('Evaluation request failed with HTTP ' + response.status)
   return response.json()
 }

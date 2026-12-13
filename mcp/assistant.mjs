@@ -55,7 +55,10 @@ async function main() {
   try {
     await client.connect(new StdioClientTransport({
       command: process.execPath, args: [fileURLToPath(new URL('./server.mjs', import.meta.url))],
-      env: { POLICYLENS_BASE_URL: process.env.POLICYLENS_BASE_URL || 'http://127.0.0.1:8081' },
+      env: {
+        POLICYLENS_API_USER: process.env.POLICYLENS_API_USER || '',
+        POLICYLENS_API_PASSWORD: process.env.POLICYLENS_API_PASSWORD || '',
+        POLICYLENS_BASE_URL: process.env.POLICYLENS_BASE_URL || 'http://127.0.0.1:8081' },
     }))
     console.log(await review(client, reference, words.join(' '), async body => {
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent'

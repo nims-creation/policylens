@@ -1,3 +1,4 @@
+import { apiFetch } from '../private-api.mjs'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 
@@ -23,7 +24,7 @@ export function verifyHits(policy, hits, pages) {
 export async function run(mode, base = 'http://127.0.0.1:8081') {
   assert.ok(['check', 'index-star', 'search'].includes(mode), 'Use check, index-star or search')
   async function api(path, body) {
-    const response = await fetch(base + '/api/policy-versions' + path, {
+    const response = await apiFetch(base + '/api/policy-versions' + path, {
       signal: AbortSignal.timeout(90000), redirect: 'error',
       ...(body !== undefined && { method: 'POST' }),
       ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),

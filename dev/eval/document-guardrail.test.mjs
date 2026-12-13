@@ -1,10 +1,11 @@
+import { apiFetch } from '../private-api.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 
 const base = process.env.POLICYLENS_BASE_URL || 'http://localhost:8081'
 async function api(path, options) {
-  const response = await fetch(base + path, { ...options, signal: AbortSignal.timeout(90_000) })
+  const response = await apiFetch(base + path, { ...options, signal: AbortSignal.timeout(90_000) })
   assert.ok(response.ok, `${path}: HTTP ${response.status}`)
   return response
 }

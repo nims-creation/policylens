@@ -1,3 +1,4 @@
+import { apiFetch } from '../private-api.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -6,7 +7,7 @@ const claimReference = process.env.POLICYLENS_EVAL_CLAIM || 'CL-aaad2984-809a-4f
 const endpoint = new URL(`/api/claims/${encodeURIComponent(claimReference)}/review/policy-answer`, baseUrl)
 
 async function ask(question) {
-  const response = await fetch(endpoint, {
+  const response = await apiFetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question }),

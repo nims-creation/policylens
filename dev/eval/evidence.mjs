@@ -1,3 +1,4 @@
+import { apiFetch } from '../private-api.mjs'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as wait } from 'node:timers/promises'
 import { cases, checkEvidence, sourceReader } from './policy-rubric.mjs'
@@ -43,7 +44,7 @@ export function summarize(rows) {
 export async function run(base, claim, selected, pause = 0) {
   const path = base + '/api/claims/' + encodeURIComponent(claim)
   async function json(url, question) {
-    const response = await fetch(url, { signal: AbortSignal.timeout(90000), redirect: 'error',
+    const response = await apiFetch(url, { signal: AbortSignal.timeout(90000), redirect: 'error',
       ...(question ? { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }) } : {}) })
     if (!response.ok) throw Error('HTTP ' + response.status + ' from ' + url.split('/').pop())

@@ -11,7 +11,7 @@
 | Resolve uncertainty | Original file, unreadable fields, manual corrections and requests for evidence |
 | Record an outcome | Reviewer ID, reason, decision and timestamp |
 
-> **Project status** — Working portfolio application with a restricted synthetic demo and a private development API. Use fictional patient data. The application does not authenticate reviewers, settle payments or establish eligibility for a real patient.
+> **Project status** — Working portfolio application with a restricted synthetic demo and a private development API. Use fictional patient data. Staff sign in to the private workspace. The application does not settle payments or establish eligibility for a real patient.
 
 ## Problem statement
 
@@ -205,7 +205,7 @@ erDiagram
 | `comparison_batches` and `comparison_jobs` | Original JSON input and ordered jobs. Jobs hold claim references and document IDs as inputs, without foreign keys to those records. |
 | `demo_visitors` and `demo_usage` | Session-to-claim mapping and daily usage counters. |
 
-[Flyway migrations V1–V8](src/main/resources/db/migration) define the schema. Add a new migration for schema changes and keep applied migrations intact.
+[Flyway migrations V1–V9](src/main/resources/db/migration) define the schema. Add a new migration for schema changes and keep applied migrations intact.
 
 ### 5. Batch processing and external tools
 
@@ -213,7 +213,7 @@ A private client submits 1–1,000 comparison requests under a UUID. An identica
 
 Poll the same batch URL for ordered results. Pending rows show `PENDING`. Completed rows carry a comparison status, `NOT_FOUND` or `READ_ERROR`. A completed job stores a snapshot. Use a new UUID to compare again after a correction. Multiple workers need access to the same document bytes.
 
-The [MCP server](mcp/server.mjs) exposes three read-only tools over standard input and output. An MCP host can run `node server.mjs` from `mcp/` after `npm ci`.
+The [MCP server](mcp/server.mjs) exposes three read-only tools over standard input and output. An MCP host can run `node server.mjs` from `mcp/` after `npm ci`. Supply the [staff API credentials](#staff-access) in the host environment.
 
 | Tool | Function |
 | --- | --- |
@@ -234,10 +234,11 @@ Use this mode for code changes, original uploads, corrections, live evaluations 
 3. In IntelliJ, run [PolicylensApplication](src/main/java/io/github/nimscreation/policylens/PolicylensApplication.java) with the repository root as its working directory. Load the environment variables below in the run configuration. Compose reads `.env` for substitution. A separately launched JVM needs its own environment.
 4. Start the API with no demo profile active. Wait for Flyway and application startup. Alternatively, with the same environment set in your terminal, run `sh mvnw spring-boot:run` on macOS/Linux or `.\mvnw.cmd spring-boot:run` on Windows.
 5. In pgAdmin, connect to the development database and execute [seed_hdfc_optima_secure.sql](dev/sql/seed_hdfc_optima_secure.sql). Save the returned policy ID. Database-generated IDs differ across machines.
-6. From `frontend/`, run `npm ci`, then `npm run dev`. Open the URL printed by Vite, typically [localhost:5173](http://localhost:5173). Leave `VITE_PUBLIC_DEMO` unset. Select **New claim**, enter the policy ID and upload both [synthetic PDFs](src/main/resources/demo/). Verify the ₹3,600 difference before indexing.
+6. From `frontend/`, run `npm ci`, then `npm run dev`. Open the URL printed by Vite, typically [localhost:5173](http://localhost:5173). Leave `VITE_PUBLIC_DEMO` unset. Sign in as `admin` with your bootstrap password. Select **New claim**, enter the policy ID and upload both [synthetic PDFs](src/main/resources/demo/). Verify the ₹3,600 difference before indexing.
 
 | Private JVM variable | Value or purpose |
 | --- | --- |
+| `POLICYLENS_ADMIN_PASSWORD` | First private startup only. Choose a unique password with at least 12 characters and at most 72 UTF-8 bytes. |
 | `SERVER_PORT` | `8081`, matching [Vite's proxy](frontend/vite.config.js) |
 | `SERVER_ADDRESS` | Use `127.0.0.1` for local-only access |
 | `POLICYLENS_DB_PASSWORD` | Same password used when creating the development PostgreSQL volume |
@@ -245,6 +246,22 @@ Use this mode for code changes, original uploads, corrections, live evaluations 
 | `SPRING_AI_GOOGLE_GENAI_CHAT_OPTIONS_MODEL` | Set to the actual chat model ID. Demo Compose maps `POLICYLENS_CHAT_MODEL` to this variable automatically. |
 | `POLICYLENS_QDRANT_BASE_URL` | `http://127.0.0.1:6333` |
 | `POLICYLENS_STORAGE_ROOT` | Optional writable directory. Defaults to `policylens-data/documents` under the JVM user's home. |
+
+### Staff access
+
+Flyway V9 adds staff accounts. On first startup the private server hashes the bootstrap password with BCrypt and creates `admin`. Remove `POLICYLENS_ADMIN_PASSWORD` from your local environment after successful sign-in and keep the password in a password manager. Setting it again cannot reset an existing account. An empty database without a bootstrap password stays locked until you configure one and restart.
+
+Use **Add reviewer** as admin to create staff accounts. Usernames are lowercase, 3–64 characters, begin with a letter or digit and may contain dots, underscores, @ and hyphens. Both roles share all claims, documents, review actions, batch operations and policy lookups. Only admins can register reviewers or change the policy catalog. Private review decisions and verified amounts always record the signed-in username. The synthetic public demo keeps its own visitor sessions and disables staff endpoints.
+
+For Postman, keep cookies enabled and use the same origin throughout.
+
+1. GET `/api/auth/csrf`. Copy the returned `token` into the `X-CSRF-TOKEN` header for every write, including login.
+2. POST `/api/auth/login` with JSON fields `username` and `password`. Keep the updated session and HttpOnly JWT cookies. GET `/api/auth/me` returns your username and role.
+3. Admins can POST the same fields to `/api/auth/register` to create a reviewer. POST `/api/auth/logout` to end the session. Fetch a fresh CSRF token before signing in again.
+
+Private sessions expire after 30 minutes. Restarting the server clears the signing key and sessions. Use a single instance for local testing. For remote access use HTTPS, verify secure cookies at the proxy and restrict access to trusted users. Continue using synthetic data.
+
+For MCP and live evaluations, supply `POLICYLENS_API_USER` and `POLICYLENS_API_PASSWORD` to the client process. Use a reviewer account for ordinary reads and admin credentials only for catalog mutations. Keep secrets out of source control, frontend variables and chat. Node users can add these two entries to the ignored root `.env` and run `node --env-file=.env dev/eval/policy-isolation.mjs check` from the repository root once both sample policies are registered. Python reads exported environment variables. Never point the client at an untrusted server.
 
 ### Import a policy and index the full PDF
 
@@ -333,12 +350,12 @@ Private base URL is `http://127.0.0.1:8081`. In the table, `C` stands for `/api/
 | `GET C/documents/{id}/content` · `GET C/documents/{id}/text` | Download the original or read PDF page text. Photos return an empty text list. |
 | `GET C/documents/{id}/bill-fields` · `GET C/documents/{id}/claim-form-fields` | Inspect parsed fields for the selected document role. |
 | `POST C/documents/{id}/scan?page=1&role=BILL` | Use `BILL` or `FORM` for text-first extraction. Omitting the role requests a model scan directly. |
-| `POST C/documents/{id}/verified-amount` | Send `role`, `pageNumber`, positive `amountInr` with up to two decimals, optional `billNumber` and `reviewerId`. |
+| `POST C/documents/{id}/verified-amount` | Send `role`, `pageNumber`, positive `amountInr` with up to two decimals, optional `billNumber`. The server supplies the reviewer. |
 | `GET C/review/amount-comparison` | Add `billDocumentId` and `formDocumentId` as query parameters. |
 | `POST C/review/amount-explanation` · `GET C/review/amount-explanation/stream` | Same two query parameters. Choose plain text or SSE. |
 | `POST C/review/policy-answer` | Send a `question` string. The claim determines the edition. |
-| `POST C/review/request-documents` | Send `reviewerId` and `reason`. Returns 204 on success. |
-| `POST C/review/final-decision` | Include `decision` as `APPROVE` or `REJECT`, plus `reviewerId` and `reason`. |
+| `POST C/review/request-documents` | Send `reason`. Include `reviewerId` in the synthetic demo. Returns 204 on success. |
+| `POST C/review/final-decision` | Include `decision` as `APPROVE` or `REJECT`, plus `reason`. Include `reviewerId` in the synthetic demo. |
 | `GET C/review/history` | Read reviewer actions. |
 | `GET P/pages/{n}` · `GET P/pages/{n}/chunks` · `POST P/pages/{n}/index` | Inspect or index one page. |
 | `POST P/search` · `POST P/answer` | Send a `question` string for edition-level retrieval or QA. |
@@ -388,7 +405,7 @@ Browser sessions are local to one application instance and can expire or reset a
 
 | Area | Work still required |
 | --- | --- |
-| Identity and authorization | Authenticate staff, derive the reviewer from the authenticated identity, enforce organization and claim access on every route and test isolation. |
+| Identity and authorization | Add organization boundaries, claim assignments, account recovery, login rate limits and revocation across replicas. |
 | Sensitive information | Review provider data handling, minimize documents sent externally, remove image metadata, encrypt storage and define retention and deletion procedures. |
 | File processing | Enforce server-side format allowlists and content inspection across all uploads, isolate parsing, scan for malware and cap resource use. |
 | Reliability | Add request limits, bounded retries, monitoring for queue age, failed scans and provider latency, and tested backup and restore procedures. |

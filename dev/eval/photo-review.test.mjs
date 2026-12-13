@@ -1,10 +1,11 @@
+import { apiFetch } from '../private-api.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 
 const base = process.env.POLICYLENS_BASE_URL || 'http://127.0.0.1:8081'
 async function post(path, body, expected) {
-  const response = await fetch(base + path, {
+  const response = await apiFetch(base + path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })
   assert.equal(response.status, expected)
@@ -14,7 +15,7 @@ async function post(path, body, expected) {
 async function upload(path, bytes, name, type) {
   const data = new FormData()
   data.append('file', new Blob([bytes], { type }), name)
-  const response = await fetch(base + path + '/documents', { method: 'POST', body: data })
+  const response = await apiFetch(base + path + '/documents', { method: 'POST', body: data })
   assert.equal(response.status, 201)
   return (await response.json()).documentId
 }
@@ -29,7 +30,7 @@ test('photo requires review, confirmation is scoped and a later correction wins'
   const bill = await upload(path, pixel, 'sample.png', 'image/png')
   const pdf = await readFile(new URL('../../src/main/resources/demo/claim-form.pdf', import.meta.url))
   const form = await upload(path, pdf, 'form.pdf', 'application/pdf')
-  const compare = async () => (await fetch(base + path + '/review/amount-comparison?' +
+  const compare = async () => (await apiFetch(base + path + '/review/amount-comparison?' +
     new URLSearchParams({ billDocumentId: bill, formDocumentId: form }))).json()
   assert.equal((await compare()).status, 'NEEDS_REVIEW')
   const endpoint = '/documents/' + bill + '/verified-amount'

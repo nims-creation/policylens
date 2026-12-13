@@ -1,5 +1,11 @@
 # PolicyLens evaluation
 
+## Private API sign-in
+
+Live private runs use [staff credentials](../../README.md#staff-access). Add `--env-file=.env` immediately after `node` when running from the repository root with the client variables in that file. For Python, export both variables in the shell. Offline reports, local judge replay and the public demo test do not need a staff account.
+
+Run `node --test dev/eval/auth.test.mjs` only on a disposable local database with an active policy at ID 1. Set `POLICYLENS_AUTH_TEST=1` and the original `POLICYLENS_ADMIN_PASSWORD` in the test environment. This test creates a reviewer, claim and review record. It uses the loopback server on port 8081.
+
 ## Amount comparison baseline
 
 The benchmark creates a claim, uploads two generated PDFs and reads the comparison through the private Spring API. The run used PostgreSQL 16, Java 21 and the comparison implementation at commit 84b0388. Two runs returned the same totals. The corpus contains 24 hand-authored synthetic scenarios, each with a text-layer bill and a claim form. Results describe these fixtures only. Gemini and OCR are outside this measurement.

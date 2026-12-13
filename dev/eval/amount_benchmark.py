@@ -4,7 +4,8 @@ import json
 import os
 import uuid
 from decimal import Decimal
-from urllib.request import Request, urlopen
+from urllib.request import Request
+from private_api import urlopen
 
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
