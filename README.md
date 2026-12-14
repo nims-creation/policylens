@@ -1,55 +1,91 @@
+<a id="policylens"></a>
+
+[![PolicyLens — Compare a ₹24,800 hospital bill with a ₹28,400 claim and investigate the ₹3,600 difference](docs/images/policylens.svg)](https://policylens-ai.duckdns.org/)
+
 <div align="center">
 
-# PolicyLens
+**[Open live demo](https://policylens-ai.duckdns.org/)** · [Run locally](#run-the-demo) · [Architecture](#system-architecture) · [Benchmarks](#evaluation-results) · [Engineering guide](docs/engineering.md)
 
-**Hospital claim review with document comparison and cited policy answers**
-
-[![Open the live demo](https://img.shields.io/badge/Open_live_demo-PolicyLens-3949D8?style=for-the-badge)](https://policylens-ai.duckdns.org/)
-[![PolicyLens checks](https://github.com/nims-creation/policylens/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/nims-creation/policylens/actions/workflows/verify.yml)
-
-[Walkthrough](#try-the-live-demo) · [Architecture](#system-architecture) · [Tech stack](#tech-stack) · [Benchmarks](#evaluation-results) · [Quickstart](#run-the-demo) · [API](#api-reference) · [AWS](#deployment-on-aws) · [Engineering guide](docs/engineering.md)
+Java 21 · Spring Boot · Spring AI · React · PostgreSQL · Qdrant · AWS EC2
 
 </div>
 
-A hospital bills **₹24,800**. The patient claims **₹28,400**. What would you ask for before approving the extra **₹3,600**?
+**What explains the extra ₹3,600?** The two PDFs establish the difference. They leave open whether a receipt is missing or someone copied a total incorrectly. PolicyLens helps a reviewer check the originals, look up the relevant clause and record a reason for the next action.
 
-[Open the synthetic case](https://policylens-ai.duckdns.org/) to inspect both PDFs, verify a policy clause and record a decision. Java calculates the difference. Gemini explains the figures and answers questions from the selected policy edition. The reviewer decides what evidence is missing and what happens next.
-
-[![PolicyLens claim workspace with the Open demo claim button and three review steps](docs/images/claim-workspace.png)](https://policylens-ai.duckdns.org/)
+- **Java checks the amounts.** It calculates the signed difference with `BigDecimal` and shows the source page for each total.
+- **Gemini explains the policy.** It answers from the claim’s policy edition. Open the cited page to verify the wording.
+- **The reviewer decides.** Request evidence, approve or reject. The timeline records who acted, when and why.
 
 ## Try the live demo
 
-No sign-in, installation or personal documents required. The hosted case uses fictional patient data and **page 12** of the HDFC ERGO my:Optima Secure wording. The private workspace supports additional pages and editions.
+[Open a synthetic claim](https://policylens-ai.duckdns.org/) in your browser. No account or API key required. The demo includes two fictional documents and one indexed page from HDFC ERGO’s my:Optima Secure policy.
 
-1. Select **Open demo claim**. Choose [hospital-bill.pdf](src/main/resources/demo/hospital-bill.pdf) for the bill and [claim-form.pdf](src/main/resources/demo/claim-form.pdf) for the form.
-2. Select **Compare amounts**. Check the source pages and the signed difference. Choose **Explain comparison** to stream a plain-language explanation.
-3. In **Policy assistant**, try both questions below. Open the citation and check the wording yourself.
-4. Select **Request documents**. Enter `demo-reviewer` and the reason “Please provide the itemized receipts for the additional ₹3,600.” Select **Record decision** and check the timeline for `IN_REVIEW`.
-5. Choose **Print / Save as PDF** to keep the report. Approval or rejection closes the case, so try those actions last.
+### 1. Reconcile the totals
 
-| Ask the policy assistant | What to look for |
-| --- | --- |
-| What conditions apply to Home Health Care under section 1.2? | A page 12 citation. Check prior authorization and the requirement for daily signed records. |
-| What is this patient's exact daily room-rent limit in rupees? | `INSUFFICIENT_EVIDENCE` with no citations. The demo has no individual Policy Schedule. |
+Select **Open demo claim**. Choose [hospital-bill.pdf](src/main/resources/demo/hospital-bill.pdf) and [claim-form.pdf](src/main/resources/demo/claim-form.pdf), then **Compare amounts**. You should see `MISMATCH`. Select **Explain comparison** to watch the explanation stream while the source figures stay visible.
 
 <details>
-<summary><strong>See the comparison and the private policy library</strong></summary>
+<summary>View the comparison screen</summary>
 
-#### Public demo · comparison result
-
-![The reviewer sees MISMATCH, both page-one totals and the ₹3,600 difference above the policy assistant](docs/images/amount-comparison.png)
-
-#### Private workspace · administrator view
-
-![Policy library showing insurer, product and version fields alongside active and queued policy editions](docs/images/policy-library.png)
+![The two page-one totals, comparison status and policy assistant](docs/images/amount-comparison.png)
 
 </details>
 
-> **Demo limits**
->
-> Use synthetic data only. The public host has daily quotas and sessions can expire. If it is unavailable, [run the same case locally](#run-the-demo). A discrepancy can have several explanations. PolicyLens does not establish fraud, determine individual eligibility or issue payments.
+### 2. Test the assistant with two questions
 
-## What you can do
+Paste each question into **Policy assistant** and select **Ask policy**.
+
+```text
+What conditions apply to Home Health Care under section 1.2?
+```
+
+Choose **View full page** on the citation. On page 12, check the requirements for prior authorization and daily signed records.
+
+```text
+What is this patient's exact daily room-rent limit in rupees?
+```
+
+Expect **Insufficient evidence** and no citations. The individual Policy Schedule is missing, so the reviewer still needs a document before they can verify a rupee amount.
+
+### 3. Record a decision
+
+Select **Request documents**, enter `demo-reviewer` and use this reason.
+
+> Please send itemized receipts for the additional ₹3,600 claimed above the hospital bill.
+
+Select **Record decision**. The claim moves to `IN_REVIEW` and the request appears in the timeline. Use **Print / Save as PDF** to keep a report. Try approval or rejection last because either action closes the case.
+
+> **Demo scope**
+>
+> Use fictional data only. Sessions can expire and daily quotas apply. [Run locally](#run-the-demo) if the hosted demo is busy. PolicyLens does not determine eligibility, establish fraud or issue payments.
+
+<details>
+<summary>View the demo landing page and private policy library</summary>
+
+![Public demo landing page](docs/images/claim-workspace.png)
+
+![Private administrator view with active and queued policy editions](docs/images/policy-library.png)
+
+</details>
+
+## Evaluation results
+
+The [52-case evidence study](dev/eval/study1.md) tested six PDF pages across HDFC ERGO and Star Health. The [amount baseline](dev/eval/amount-results.json) used a separate set of 24 synthetic claim pairs.
+
+| Check | Result | Interpretation |
+| --- | ---: | --- |
+| Expected passage in top three | 40 / 40 | Supported questions across two editions |
+| Citation checks passed | 40 / 40 | The same 40 questions, checked against the source text and metadata |
+| Unsupported questions declined | 12 / 12 | Six missing-information prompts and six adversarial prompts |
+| Exact amounts extracted | 39 / 41 | Unambiguous amounts in selectable-text PDFs |
+| Complete comparisons correct | 22 / 24 | Two unfamiliar field labels triggered extra manual reviews |
+| Required referrals detected | 6 / 6 | Eight cases were flagged in total |
+
+**How to read these results.** The Star Health subset contained only three candidate chunks, so a top-three hit says little about ranking there. Citation checks cannot establish that every sentence is correct. The amount benchmark covers selectable text. Handwriting and real claims need separate evaluation.
+
+[Read the case list](dev/eval/multi-cases.mjs) · [Reproduce the evaluation](dev/eval/README.md#two-policy-evidence-regression-suite) · [Inspect latency and limitations](dev/eval/study1.md#local-timings)
+
+## Public demo and private workspace
 
 | Workflow | Public demo | Private workspace |
 | --- | --- | --- |
@@ -58,6 +94,10 @@ No sign-in, installation or personal documents required. The hosted case uses fi
 | Check a policy | Ask about the indexed sample page | Import editions, monitor indexing and activate reviewed versions |
 | Record an outcome | Request evidence, approve or reject with a reason | Record the signed-in reviewer and preserve decision history |
 | Automate work | Interactive case only | Queue comparison batches, use read-only MCP tools and inspect evaluation reports |
+
+## Developer guide
+
+[Tech stack](#tech-stack) · [Local setup](#run-the-demo) · [API examples](#api-reference) · [AWS deployment](#deployment-on-aws) · [Tests](#tests-and-ci) · [Code map](#explore-the-code)
 
 ## System architecture
 
@@ -134,23 +174,6 @@ Explore the [amount selection flow](docs/engineering.md#1-document-intake-and-am
 | [Relational data](src/main/resources/db/migration) | PostgreSQL 16, JPA, JDBC, Flyway | Transactions, staff accounts, history, job queues and schema migrations |
 | [Tool integration](mcp/server.mjs) | Node.js 24, Model Context Protocol | Read claim metadata, compare documents and read policy pages over stdio |
 | [Delivery](.github/workflows/verify.yml) | GitHub Actions, Docker Compose, AWS EC2, Nginx, Certbot | Test builds, package the demo and serve it over HTTPS |
-
-## Evaluation results
-
-The [52-case evidence study](dev/eval/study1.md) tested six PDF pages across HDFC ERGO and Star Health. The [amount baseline](dev/eval/amount-results.json) used a separate set of 24 synthetic claim pairs.
-
-| Check | Result | Interpretation |
-| --- | ---: | --- |
-| Expected passage in top three | 40 / 40 | Supported questions across two editions |
-| Citation checks passed | 40 / 40 | The same 40 questions, checked against the source text and metadata |
-| Unsupported questions declined | 12 / 12 | Six missing-information prompts and six adversarial prompts |
-| Exact amounts extracted | 39 / 41 | Unambiguous amounts in selectable-text PDFs |
-| Complete comparisons correct | 22 / 24 | Two unfamiliar field labels triggered extra manual reviews |
-| Required referrals detected | 6 / 6 | Eight cases were flagged in total |
-
-**Where the evidence is weak.** The Star Health subset contained only three candidate chunks, so a top-three hit says little about ranking there. Citation checks cannot establish that every sentence is correct. The amount benchmark covers selectable text. Handwriting and real claims need separate evaluation.
-
-[Read the case list](dev/eval/multi-cases.mjs) · [Reproduce the evaluation](dev/eval/README.md#two-policy-evidence-regression-suite) · [Inspect latency and limitations](dev/eval/study1.md#local-timings)
 
 ## Run the demo
 
@@ -254,6 +277,8 @@ Only the web ports are public. Restrict SSH to trusted sources and keep the appl
 Set `domain` to your hostname first. The local timer records failures in the journal. It cannot send an alert when the VM is offline or verify the quality of a model answer. If the public IP changes after a stop and start, update DNS before checking HTTPS.
 
 ## Tests and CI
+
+[![PolicyLens checks](https://github.com/nims-creation/policylens/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/nims-creation/policylens/actions/workflows/verify.yml)
 
 From the repository root, run these offline checks with Node 24 and Bash.
 

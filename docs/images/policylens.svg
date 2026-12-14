@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 310" width="1080" height="310" role="img" aria-labelledby="title desc">
+<title id="title">PolicyLens · Hospital claim review</title>
+<desc id="desc">A synthetic claim requests ₹28,400 against a hospital bill of ₹24,800. The difference is ₹3,600.</desc>
+<defs>
+<linearGradient id="bg" x2="1" y2=".35"><stop stop-color="#101937"/><stop offset=".57" stop-color="#1b2863"/><stop offset="1" stop-color="#303da3"/></linearGradient>
+<pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#becbff" opacity=".23"/></pattern>
+<linearGradient id="fade"><stop stop-color="#a8eaff"/><stop offset="1" stop-color="#a0ffdf"/></linearGradient>
+</defs>
+<rect width="1080" height="310" rx="24" fill="url(#bg)"/>
+<path d="M422 0H1056Q1080 0 1080 24V286Q1080 310 1056 310H422Z" fill="url(#dots)"/>
+<g fill="none" stroke="#9fcaff" opacity=".17"><circle cx="835" cy="170" r="210"/><circle cx="835" cy="170" r="240"/><circle cx="835" cy="170" r="270"/></g>
+<g font-family="Arial, DejaVu Sans, sans-serif">
+<g transform="translate(48 48)" stroke="#9af6e4" stroke-width="3.6" fill="none" stroke-linecap="round"><circle cx="17" cy="17" r="15"/><path d="M28 28l10 10M10 17l5 5 9-10"/></g>
+<text x="102" y="76" font-size="17" letter-spacing="2.6" fill="#a8f7e6" font-weight="bold">HOSPITAL CLAIM REVIEW</text>
+<text x="43" y="168" font-size="79" letter-spacing="-4" font-weight="bold" fill="white">Policy<tspan fill="url(#fade)">Lens</tspan></text>
+<g fill="#e3eaff" font-size="24"><text x="49" y="224">Compare the documents.</text><text x="49" y="257">Trace the answer to the policy.</text></g>
+<g transform="translate(563 36)">
+<rect x="4" y="9" width="464" height="239" rx="18" fill="#0a1030" opacity=".38"/>
+<rect width="464" height="239" rx="18" fill="#f6f8ff"/>
+<g font-size="15" font-weight="bold" letter-spacing="1.8"><text x="26" y="35" fill="#43549c">DEMO CLAIM</text><text x="436" y="35" text-anchor="end" fill="#81511b">MISMATCH</text></g>
+<path d="M26 53H438" stroke="#d2d9ef"/>
+<g fill="#324267" font-size="21"><text x="26" y="92">Hospital bill</text><text x="26" y="135">Claim form</text></g>
+<g fill="#17264d" font-size="26" text-anchor="end" font-weight="bold"><text x="436" y="93">₹24,800</text><text x="436" y="136">₹28,400</text></g>
+<rect x="14" y="157" width="436" height="68" rx="11" fill="#d6f6ee"/>
+<g fill="#06594f" font-weight="bold"><text x="26" y="199" font-size="21">Difference</text><text x="436" y="201" text-anchor="end" font-size="32">+₹3,600</text></g>
+</g></g></svg>
